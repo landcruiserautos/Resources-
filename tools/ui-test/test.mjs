@@ -433,6 +433,74 @@ const wanted = target.dataset.i;
 target.click();
 check("a rail item still plays on click", document.body.classList.contains("stage-open") && wanted !== undefined);
 
+// ---- metadata line: the "odd card text" regression ------------------------
+const { metaLine } = dom.window;
+check("metaLine drops an empty artist instead of leaving a bare separator",
+  metaLine({ artist: "", source: "TikTok" }) === "TikTok", metaLine({ artist: "", source: "TikTok" }));
+check("metaLine keeps a real artist and source",
+  metaLine({ artist: "Daft Punk", source: "YouTube" }) === "Daft Punk · YouTube",
+  metaLine({ artist: "Daft Punk", source: "YouTube" }));
+check("metaLine never repeats source as artist",
+  metaLine({ artist: "TikTok", source: "TikTok" }) === "TikTok", metaLine({ artist: "TikTok", source: "TikTok" }));
+check("metaLine falls back cleanly when both are missing",
+  metaLine({}, "Unknown artist") === "Unknown artist", metaLine({}, "Unknown artist"));
+
+// ---- SEO / AEO invariants -------------------------------------------------
+const head = document.head;
+const canonical = head.querySelector('link[rel="canonical"]');
+check("canonical link is absolute", !!canonical && canonical.href.startsWith("https://sonoraplays.vercel.app"));
+check("exactly one h1", document.querySelectorAll("h1").length === 1, `${document.querySelectorAll("h1").length}`);
+// read the served markup, not document.title — the player rewrites the tab
+// title to "<track> · Sonora" once something plays
+const servedTitle = (html.match(/<title>(.*?)<\/title>/) || [, ""])[1].replace(/&amp;/g, "&");
+check("served title fits in a SERP and carries the intent",
+  servedTitle.length <= 60 && /link/i.test(servedTitle), `${servedTitle.length} chars: ${servedTitle}`);
+const descMeta = head.querySelector('meta[name="description"]');
+const descLen = descMeta ? descMeta.content.length : 0;
+check("description is 80-160 chars", descLen >= 80 && descLen <= 160, `${descLen} chars`);
+check("robots meta allows indexing", /index/.test(head.querySelector('meta[name="robots"]')?.content || ""));
+
+const ldNode = document.querySelector('script[type="application/ld+json"]');
+let lds = null;
+try { lds = JSON.parse(ldNode.textContent); } catch (e) { lds = null; }
+check("JSON-LD parses", !!lds);
+const graph = lds ? (lds["@graph"] || [lds]) : [];
+check("JSON-LD declares the WebApplication", graph.some((n) => n["@type"] === "WebApplication"));
+const faqNode = graph.find((n) => n["@type"] === "FAQPage");
+check("JSON-LD declares a FAQPage", !!faqNode && faqNode.mainEntity.length >= 4,
+  `${faqNode ? faqNode.mainEntity.length : 0} questions`);
+
+// schema text must equal the visible FAQ text, or the markup is a liability
+const norm = (t) => String(t).replace(/\s+/g, " ").trim();
+const visibleQa = new Map([...document.querySelectorAll("#faq details")].map((d) => [
+  norm(d.querySelector("summary").textContent), norm(d.querySelector("p").textContent),
+]));
+const mismatched = (faqNode?.mainEntity || []).filter((q) =>
+  visibleQa.get(norm(q.name)) !== norm(q.acceptedAnswer.text));
+check("every FAQPage answer matches the visible copy", mismatched.length === 0,
+  mismatched.map((q) => q.name).join(", "));
+
+// crawlable files
+for (const [path, needle] of [
+  ["/robots.txt", "Sitemap: https://sonoraplays.vercel.app/sitemap.xml"],
+  ["/sitemap.xml", "<loc>https://sonoraplays.vercel.app/about</loc>"],
+  ["/llms.txt", "# Sonora"],
+]) {
+  const res = await fetch(`${BASE}${path}`);
+  const body = await res.text();
+  check(`${path} is served and mentions its reference`, res.ok && body.includes(needle), `${res.status}`);
+}
+const aboutRes = await fetch(`${BASE}/about`);
+const aboutHtml = await aboutRes.text();
+check("/about is served", aboutRes.ok, `${aboutRes.status}`);
+check("/about has its own canonical and one h1",
+  /rel="canonical" href="https:\/\/sonoraplays\.vercel\.app\/about"/.test(aboutHtml)
+  && (aboutHtml.match(/<h1/g) || []).length === 1);
+const iconRes = await fetch(`${BASE}/static/img/icon-192.png`);
+check("manifest icon is reachable", iconRes.ok, `${iconRes.status}`);
+const manifestRes = await fetch(`${BASE}/manifest.webmanifest`);
+check("web manifest is served as JSON", manifestRes.ok && /icons/.test(await manifestRes.text()), `${manifestRes.status}`);
+
 check("no page errors after interaction", pageErrors.length === 0, pageErrors.join(" | "));
 
 if (failures) {

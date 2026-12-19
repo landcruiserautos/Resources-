@@ -10,7 +10,10 @@ Run locally:
 """
 from __future__ import annotations
 
+import html
 import os
+import re
+import unicodedata
 from urllib.parse import urlparse
 
 import yt_dlp
@@ -32,6 +35,121 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
 COOKIE_FILE = os.environ.get("SONORA_COOKIES", os.path.join(BASE_DIR, "cookies.txt"))
+
+
+# --------------------------------------------------------------------------
+# metadata normalisation
+#
+# yt-dlp hands back raw platform data: TikTok captions arrive full of hashtags
+# and emoji, the "artist" is usually just an uploader handle, and the source is
+# an internal extractor key ("Tiktok", "Generic"). Shown verbatim on the card
+# that reads like garbage, so everything is cleaned here, once, on the server.
+# --------------------------------------------------------------------------
+_PLATFORM_LABELS = {
+    "tiktok": "TikTok",
+    "youtube": "YouTube",
+    "youtube:tab": "YouTube",
+    "instagram": "Instagram",
+    "twitter": "X",
+    "soundcloud": "SoundCloud",
+    "facebook": "Facebook",
+    "vimeo": "Vimeo",
+    "reddit": "Reddit",
+    "twitch": "Twitch",
+    "dailymotion": "Dailymotion",
+    "bandcamp": "Bandcamp",
+    "bilibili": "Bilibili",
+}
+
+_HOST_LABELS = {
+    "tiktok.com": "TikTok",
+    "youtube.com": "YouTube",
+    "youtu.be": "YouTube",
+    "m.youtube.com": "YouTube",
+    "music.youtube.com": "YouTube Music",
+    "instagram.com": "Instagram",
+    "x.com": "X",
+    "twitter.com": "X",
+    "soundcloud.com": "SoundCloud",
+    "facebook.com": "Facebook",
+    "fb.watch": "Facebook",
+    "vimeo.com": "Vimeo",
+    "reddit.com": "Reddit",
+    "twitch.tv": "Twitch",
+    "bandcamp.com": "Bandcamp",
+}
+
+_HASHTAG = re.compile(r"#\S+")
+_DROP_TAIL = re.compile(r"[\s\-–—|•·:,]+$")
+_DUP_WS = re.compile(r"\s+")
+_EDGE = " -–—|•·:,"
+_TITLE_MAX = 90
+_ARTIST_MAX = 60
+
+
+def _strip_noise(raw: str) -> str:
+    """Unescape entities, drop hashtags and pictographs, collapse whitespace."""
+    text = html.unescape(raw or "")
+    text = _HASHTAG.sub(" ", text)
+    text = "".join(
+        ch for ch in text
+        if unicodedata.category(ch) not in ("So", "Cs", "Co", "Cn", "Sk")
+    )
+    return _trim_edges(_DUP_WS.sub(" ", text))
+
+
+def _trim_edges(text: str) -> str:
+    return text.strip().strip(_EDGE).strip()
+
+
+def _truncate(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0] or text[:limit]
+    return cut.rstrip(_EDGE) + "…"
+
+
+def _clean_title(raw, platform=None) -> str:
+    title = _strip_noise(raw)
+    for suffix in filter(None, (platform, "TikTok", "YouTube", "Instagram")):
+        title = re.sub(rf"\s*[|·\-–—]\s*{re.escape(suffix)}\s*$", "", title, flags=re.I)
+    title = _trim_edges(_DUP_WS.sub(" ", title))
+    return _truncate(title, _TITLE_MAX) or "Untitled audio"
+
+
+def _clean_artist(raw, title=None) -> str | None:
+    """Return a presentable artist, or None when there is nothing worth showing."""
+    artist = _strip_noise(raw).lstrip("@").strip()
+    if not artist:
+        return None
+    lowered = artist.casefold()
+    if lowered in {"unknown", "unknown artist", "none", "null", "na", "n/a"}:
+        return None
+    if lowered in {label.casefold() for label in _PLATFORM_LABELS.values()}:
+        return None
+    if title and lowered == title.casefold():
+        return None
+    return _truncate(artist, _ARTIST_MAX)
+
+
+def _source_for(info: dict, url: str) -> tuple[str, str | None]:
+    """Human label ("TikTok") plus the bare domain ("tiktok.com") as a fallback."""
+    key = (info.get("extractor_key") or info.get("extractor") or "").split(":")[0].lower()
+    host = ""
+    for candidate in (info.get("webpage_url"), url):
+        try:
+            host = (urlparse(candidate or "").netloc or "").lower().split(":")[0]
+        except Exception:
+            host = ""
+        if host:
+            break
+    if host.startswith("www."):
+        host = host[4:]
+    label = _HOST_LABELS.get(host) or _PLATFORM_LABELS.get(key)
+    if not label and host:
+        parts = host.split(".")
+        label = ".".join(parts[-2:]) if len(parts) >= 2 else host
+    return label or "Web", host or None
 
 
 # --------------------------------------------------------------------------
@@ -132,18 +250,25 @@ def extract(url: str = Query(..., description="TikTok / Instagram / YouTube / ..
     except (TypeError, ValueError):
         duration = None
 
+    source, domain = _source_for(info, url)
+    title = _clean_title(info.get("title") or info.get("track"), source)
+    artist = _clean_artist(
+        info.get("artist")
+        or info.get("creator")
+        or info.get("uploader")
+        or info.get("channel"),
+        title,
+    )
+
     return JSONResponse(
         {
             "ok": True,
-            "title": info.get("title") or "Unknown track",
-            "artist": info.get("uploader")
-            or info.get("channel")
-            or info.get("creator")
-            or info.get("artist")
-            or "Unknown artist",
+            "title": title,
+            "artist": artist,
             "duration": duration,
             "thumbnail": info.get("thumbnail"),
-            "source": info.get("extractor_key") or info.get("extractor") or "Web",
+            "source": source,
+            "domain": domain,
             "page_url": info.get("webpage_url") or url,
             "audio_url": audio_url,
         }
@@ -161,6 +286,66 @@ def health():
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 def index():
-    return FileResponse(os.path.join(STATIC_DIR, "index.html"))
+    return FileResponse(os.path.join(STATIC_DIR, "index.html"), media_type="text/html")
+
+
+@app.get("/about", include_in_schema=False)
+@app.get("/about/", include_in_schema=False)
+def about():
+    return FileResponse(os.path.join(STATIC_DIR, "about.html"), media_type="text/html")
+
+
+def _root_file(name: str, media_type: str) -> FileResponse:
+    path = os.path.join(STATIC_DIR, name)
+    if not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(path, media_type=media_type)
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots_txt():
+    return _root_file("robots.txt", "text/plain; charset=utf-8")
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap_xml():
+    return _root_file("sitemap.xml", "application/xml; charset=utf-8")
+
+
+@app.get("/llms.txt", include_in_schema=False)
+def llms_txt():
+    return _root_file("llms.txt", "text/plain; charset=utf-8")
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def manifest():
+    return _root_file("manifest.webmanifest", "application/manifest+json")
+
+
+# --------------------------------------------------------------------------
+# headers
+# --------------------------------------------------------------------------
+@app.middleware("http")
+async def _response_headers(request, call_next):
+    response = await call_next(request)
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "geolocation=(), microphone=(), camera=(), payment=()",
+        "X-Frame-Options": "SAMEORIGIN",
+    }
+    for key, value in headers.items():
+        if key.lower() not in {k.lower() for k in response.headers}:
+            response.headers[key] = value
+
+    path = request.url.path
+    if path.startswith("/static/"):
+        # fingerprinted filenames + ?v= query on css/js
+        response.headers.setdefault("Cache-Control", "public, max-age=604800")
+    elif path in ("/", "/about", "/about/") or path.endswith(".html"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    else:
+        response.headers.setdefault("Cache-Control", "public, max-age=3600")
+    return response
