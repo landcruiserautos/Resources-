@@ -279,7 +279,6 @@ body {
 .src-chip.youtube   { color: #ff5a5a; background: rgba(255, 0, 51, 0.14); box-shadow: inset 0 0 0 1px rgba(255,90,90,.28); }
 .src-chip.x         { color: #e7e9ea; background: rgba(231, 233, 234, 0.1);  box-shadow: inset 0 0 0 1px rgba(231,233,234,.2); }
 .src-chip.soundcloud{ color: #ff8c42; background: rgba(255, 85, 0, 0.13);   box-shadow: inset 0 0 0 1px rgba(255,140,66,.28); }
-.src-chip.demo      { color: var(--violet); background: rgba(167, 139, 250, 0.14); box-shadow: inset 0 0 0 1px rgba(167,139,250,.28); }
 .src-chip.theme-chip { color: var(--accent-text); background: var(--accent-dim); box-shadow: inset 0 0 0 1px rgba(30, 215, 96, 0.28); }
 [data-theme="light"] .src-chip.theme-chip { color: var(--accent-text); background: var(--accent-dim); box-shadow: inset 0 0 0 1px rgba(18, 185, 129, 0.26); }
 
@@ -573,7 +572,6 @@ body {
 .badge.youtube   { color: #ff7b7b; background: rgba(255, 0, 51, 0.12); border-color: rgba(255,123,123,.3); }
 .badge.x         { color: #e7e9ea; }
 .badge.soundcloud{ color: #ff8c42; background: rgba(255, 85, 0, 0.12); border-color: rgba(255,140,66,.3); }
-.badge.demo      { color: var(--accent-text); background: var(--accent-dim); border-color: rgba(30,215,96,.3); }
 
 .r-dur { font-size: 13px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .r-acts { display: flex; gap: 4px; justify-content: flex-end; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
@@ -1460,7 +1458,6 @@ body.playing .player {
 [data-theme="light"] .src-chip.youtube   { color: #c02626; background: rgba(220, 38, 38, 0.1);  box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.22); }
 [data-theme="light"] .src-chip.x         { color: #10131a; background: rgba(16, 19, 26, 0.08);  box-shadow: inset 0 0 0 1px rgba(16, 19, 26, 0.14); }
 [data-theme="light"] .src-chip.soundcloud{ color: #b45309; background: rgba(217, 119, 6, 0.12); box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.22); }
-[data-theme="light"] .src-chip.demo      { color: #6d28d9; background: rgba(124, 58, 237, 0.11); box-shadow: inset 0 0 0 1px rgba(124, 58, 237, 0.2); }
 
 [data-theme="light"] .badge { color: var(--muted); background: rgba(255, 255, 255, 0.62); }
 [data-theme="light"] .badge.tiktok    { color: #0f766e; background: rgba(13, 148, 136, 0.1);  border-color: rgba(13, 148, 136, 0.24); }
@@ -1468,7 +1465,6 @@ body.playing .player {
 [data-theme="light"] .badge.youtube   { color: #c02626; background: rgba(220, 38, 38, 0.09);  border-color: rgba(220, 38, 38, 0.22); }
 [data-theme="light"] .badge.x         { color: #10131a; }
 [data-theme="light"] .badge.soundcloud{ color: #b45309; background: rgba(217, 119, 6, 0.1);   border-color: rgba(217, 119, 6, 0.22); }
-[data-theme="light"] .badge.demo      { color: var(--accent-text); background: var(--accent-dim); border-color: rgba(18, 185, 129, 0.28); }
 
 [data-theme="light"] .row:hover { background: rgba(255, 255, 255, 0.55); }
 [data-theme="light"] .row.active {

@@ -64,6 +64,61 @@ dom.window.HTMLMediaElement.prototype.pause = function () {
   this.dispatchEvent(new Event("pause"));
 };
 
+// ---- first load with a genuinely empty queue --------------------------------
+console.log("first load is empty");
+check("player shows a neutral title", document.getElementById("nowTitle").textContent === "Nothing playing",
+  document.getElementById("nowTitle").textContent);
+check("rail says the queue is empty", /queue is empty/i.test(document.getElementById("queue").textContent),
+  document.getElementById("queue").textContent.trim().slice(0, 40));
+check("no built-in demo source in the sidebar", !document.querySelector('.nav-item[data-source="demo"]'));
+check("no demo tracks in the DOM", document.querySelectorAll(".row").length === 0, `${document.querySelectorAll(".row").length} rows`);
+playBtn.click();
+check("play on an empty queue is a no-op",
+  !document.body.classList.contains("playing") && !document.body.classList.contains("stage-open"));
+
+// ---- seed the queue through the real extraction path (network stubbed) ------
+// The app ships no built-in tracks, so the tests add four through the same
+// /api/extract flow a pasted link uses — only the network call is stubbed.
+const SEED = [
+  { title: "Midnight Drive", source: "YouTube",    slug: "midnight-drive" },
+  { title: "Glass Rooms",    source: "TikTok",     slug: "glass-rooms" },
+  { title: "Neon Rain",      source: "SoundCloud", slug: "neon-rain" },
+  { title: "Slow Signal",    source: "YouTube",    slug: "slow-signal" },
+];
+let seedCursor = 0;
+dom.window.fetch = async (url) => {
+  const target = String(url);
+  if (!target.includes("/api/extract")) {
+    return { ok: false, status: 404, json: async () => ({ ok: false }), arrayBuffer: async () => new ArrayBuffer(0) };
+  }
+  const t = SEED[Math.min(seedCursor++, SEED.length - 1)];
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      ok: true,
+      title: t.title,
+      artist: "Sonora Sessions",
+      duration: 24,
+      thumbnail: "/static/img/background.jpg",
+      source: t.source,
+      page_url: target,
+      audio_url: `/audio/${t.slug}.mp3`,
+    }),
+  };
+};
+const urlForm = document.getElementById("urlForm");
+const urlInput = document.getElementById("urlInput");
+for (let i = 0; i < SEED.length; i++) {
+  urlInput.value = `https://example.com/video/${i + 1}`;
+  urlForm.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+  await new Promise((r) => setTimeout(r, 20));
+}
+audio.pause(); // extraction auto-plays the newest track; start the checks paused
+
+console.log("queue filled by the extraction flow");
+check("four extracted tracks land in the queue", document.querySelectorAll(".row").length === 4, `${document.querySelectorAll(".row").length} rows`);
+
 console.log("initial state");
 check("page loaded without errors", pageErrors.length === 0, pageErrors.join(" | "));
 check("play icon visible", !playIcon.hasAttribute("hidden"));
@@ -71,7 +126,7 @@ check("pause icon hidden", pauseIcon.hasAttribute("hidden"));
 
 console.log("click ▶");
 playBtn.click();
-check("audio source set to demo track", (audio.getAttribute("src") || "").includes("midnight_drive.wav"), audio.getAttribute("src"));
+check("audio source set to the current track", (audio.getAttribute("src") || "").includes("slow-signal.mp3"), audio.getAttribute("src"));
 check("pause icon becomes visible", !pauseIcon.hasAttribute("hidden"));
 check("play icon becomes hidden", playIcon.hasAttribute("hidden"));
 check("aria-label switches to Pause", playBtn.getAttribute("aria-label") === "Pause");
@@ -95,7 +150,7 @@ check("row 3 becomes active", rows[2].classList.contains("active") || document.q
 
 console.log("now-playing artwork card");
 check("card shows the selected track", document.getElementById("cardTitle").textContent.includes("Neon Rain"), document.getElementById("cardTitle").textContent);
-check("card artwork loads that track's cover", (document.getElementById("cardCover").getAttribute("src") || "").includes("cover-3"), document.getElementById("cardCover").getAttribute("src"));
+check("card artwork loads that track's cover", (document.getElementById("cardCover").getAttribute("src") || "").includes("background.jpg"), document.getElementById("cardCover").getAttribute("src"));
 check("card artist is filled", document.getElementById("cardArtist").textContent.length > 0);
 
 console.log("playing state");
@@ -119,7 +174,7 @@ document.getElementById("stageClose").click();
 check("closing the stage brings the paste form back", !document.body.classList.contains("stage-open") && stageEl.hasAttribute("hidden"));
 document.querySelectorAll(".row")[0].click();
 check("the stage rises again on the next track", document.body.classList.contains("stage-open"));
-check("ambient backdrop uses the track cover", (document.getElementById("stageAmbient").style.backgroundImage || "").includes("cover-1"), document.getElementById("stageAmbient").style.backgroundImage);
+check("ambient backdrop uses the track cover", (document.getElementById("stageAmbient").style.backgroundImage || "").includes("background.jpg"), document.getElementById("stageAmbient").style.backgroundImage);
 
 console.log("waveform + audio reactivity");
 const waveBars = document.querySelectorAll("#stageWaveBars i");
@@ -223,14 +278,15 @@ check("toggles back to light", document.documentElement.dataset.theme === "light
 
 console.log("source filter");
 const ytBtn = document.querySelector('.nav-item[data-source="youtube"]');
-const demoBtn = document.querySelector('.nav-item[data-source="demo"]');
+const scBtn = document.querySelector('.nav-item[data-source="soundcloud"]');
 const allBtn = document.querySelector('.nav-item[data-source="all"]');
-check("source nav rendered", !!ytBtn && !!demoBtn && !!allBtn);
+check("source nav rendered", !!ytBtn && !!scBtn && !!allBtn);
+check("no Demo filter in the sidebar", !document.querySelector('.nav-item[data-source="demo"]'));
 ytBtn.click();
-check("YouTube filter hides demo-only tracks", document.querySelectorAll(".row").length === 0, `${document.querySelectorAll(".row").length} rows`);
+check("YouTube filter keeps only YouTube tracks", document.querySelectorAll(".row").length === 2, `${document.querySelectorAll(".row").length} rows`);
 check("clicked source becomes active", ytBtn.classList.contains("active") && !allBtn.classList.contains("active"));
-demoBtn.click();
-check("Demo filter restores the demo tracks", document.querySelectorAll(".row").length === 4, `${document.querySelectorAll(".row").length} rows`);
+scBtn.click();
+check("SoundCloud filter narrows to one track", document.querySelectorAll(".row").length === 1, `${document.querySelectorAll(".row").length} rows`);
 allBtn.click();
 check("All clears the filter", document.querySelectorAll(".row").length === 4 && allBtn.classList.contains("active"));
 check("dead placeholder navs removed", document.querySelectorAll("[data-stub]").length === 0);
@@ -243,7 +299,7 @@ const navFor = (src) => [...document.querySelectorAll(".nav-item[data-source]")]
 navFor("youtube").click();
 check("source filter prunes the rail queue too", qItems().length < fullQueue, `${qItems().length} of ${fullQueue}`);
 check("filtered rail only shows that source",
-  qItems().every((el) => el.textContent.toLowerCase().includes("youtube")));
+  qItems().length === 2 && qItems().every((el) => el.textContent.toLowerCase().includes("youtube")), `${qItems().length} items`);
 navFor("all").click();
 check("clearing the filter restores the rail", qItems().length === fullQueue, `${qItems().length} vs ${fullQueue}`);
 document.getElementById("filterInput").value = "zzzz-no-match";
