@@ -216,6 +216,53 @@ check("seek input sits on the waveform", !!document.querySelector("#stageWave #s
 check("bar heights are set", (waveBars[0].getAttribute("style") || "").includes("height"), waveBars[0].getAttribute("style"));
 check("analyser is skipped cleanly without Web Audio", !document.body.classList.contains("analyser-on"));
 
+console.log("sliders");
+Object.defineProperty(audio, "duration", { configurable: true, value: 120 });
+const progress = document.getElementById("progress");
+const stageProgress = document.getElementById("stageProgress");
+const volume = document.getElementById("volume");
+const stageVolume = document.getElementById("stageVolume");
+
+// a keyboard arrow press fires input+change but NO pointerdown — this used to be
+// swallowed because the commit required the pointer flag
+progress.value = 250;
+progress.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+progress.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+check("keyboard seek moves the audio", Math.abs(audio.currentTime - 30) < 0.01, String(audio.currentTime));
+check("the time label follows the slider", document.getElementById("curTime").textContent === "0:30",
+  document.getElementById("curTime").textContent);
+
+stageProgress.value = 500;
+stageProgress.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+stageProgress.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+check("the waveform seek moves the audio", Math.abs(audio.currentTime - 60) < 0.01, String(audio.currentTime));
+check("waveform and transport sliders agree", progress.value === "500", progress.value);
+
+// a drag that ends off-window used to leave the progress bar frozen forever
+stageProgress.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
+dom.window.dispatchEvent(new dom.window.Event("pointercancel"));
+audio.currentTime = 42;
+audio.dispatchEvent(new dom.window.Event("timeupdate"));
+check("progress repaints after a cancelled drag", progress.value === "350", progress.value);
+
+volume.value = 30;
+volume.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+check("volume drives the audio element", Math.abs(audio.volume - 0.3) < 0.001, String(audio.volume));
+check("the stage volume slider follows", stageVolume.value === "30", stageVolume.value);
+stageVolume.value = 80;
+stageVolume.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+check("dragging the stage volume drives the audio", Math.abs(audio.volume - 0.8) < 0.001, String(audio.volume));
+check("the transport volume slider follows", volume.value === "80", volume.value);
+volume.value = 0;
+volume.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+check("volume 0 mutes", audio.muted === true);
+document.getElementById("muteBtn").click();
+check("unmuting from zero restores an audible level",
+  !audio.muted && audio.volume > 0, `muted=${audio.muted} vol=${audio.volume}`);
+check("both sliders show the restored level",
+  volume.style.getPropertyValue("--p") !== "0%" && stageVolume.style.getPropertyValue("--p") !== "0%",
+  `${volume.style.getPropertyValue("--p")} / ${stageVolume.style.getPropertyValue("--p")}`);
+
 console.log("swipe gestures + sleep timer");
 function swipe(el, from, to) {
   const mk = (type, x, y) => {
@@ -307,6 +354,29 @@ check("label flips to Light mode", document.getElementById("themeLabel").textCon
 check("aria-label describes the action", themeBtn.getAttribute("aria-label") === "Switch to light theme", themeBtn.getAttribute("aria-label"));
 themeBtn.click();
 check("toggles back to light", document.documentElement.dataset.theme === "light");
+
+console.log("sidebar collapse");
+const sideToggle = document.getElementById("sideToggle");
+const rootEl = document.documentElement;
+check("sidebar starts expanded",
+  !rootEl.classList.contains("side-collapsed") && sideToggle.getAttribute("aria-pressed") === "false");
+check("toggle explains what it does",
+  sideToggle.getAttribute("aria-label") === "Collapse sidebar", sideToggle.getAttribute("aria-label"));
+sideToggle.click();
+check("toggle collapses the sidebar", rootEl.classList.contains("side-collapsed"));
+check("toggle reports the state and offers the way back",
+  sideToggle.getAttribute("aria-pressed") === "true" && sideToggle.getAttribute("aria-label") === "Expand sidebar",
+  sideToggle.getAttribute("aria-label"));
+check("the choice is remembered", dom.window.localStorage.getItem("sonora-side") === "collapsed",
+  String(dom.window.localStorage.getItem("sonora-side")));
+check("source buttons stay reachable while collapsed",
+  document.querySelectorAll(".nav-item[data-source]").length === 6,
+  `${document.querySelectorAll(".nav-item[data-source]").length}`);
+check("focus and theme stay reachable while collapsed",
+  !!document.getElementById("focusBtn") && !!document.getElementById("themeBtn"));
+sideToggle.click();
+check("toggle expands it again",
+  !rootEl.classList.contains("side-collapsed") && dom.window.localStorage.getItem("sonora-side") === "open");
 
 console.log("source filter");
 const ytBtn = document.querySelector('.nav-item[data-source="youtube"]');
