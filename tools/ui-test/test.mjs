@@ -459,6 +459,10 @@ const descMeta = head.querySelector('meta[name="description"]');
 const descLen = descMeta ? descMeta.content.length : 0;
 check("description is 80-160 chars", descLen >= 80 && descLen <= 160, `${descLen} chars`);
 check("robots meta allows indexing", /index/.test(head.querySelector('meta[name="robots"]')?.content || ""));
+// removing this tag silently un-verifies the Search Console property
+const gsc = head.querySelector('meta[name="google-site-verification"]');
+check("Google site-verification tag is present and non-empty",
+  !!gsc && /^[A-Za-z0-9_-]{20,}$/.test(gsc.content), gsc ? gsc.content.slice(0, 8) + "…" : "missing");
 
 const ldNode = document.querySelector('script[type="application/ld+json"]');
 let lds = null;
