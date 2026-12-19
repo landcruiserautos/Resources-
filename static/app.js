@@ -52,7 +52,8 @@ const els = {
   stagePrev: $("#stagePrev"), stageNext: $("#stageNext"),
   stageVolume: $("#stageVolume"), stageMute: $("#stageMute"), stageVolIcon: $("#stageVolIcon"),
   stageShuffle: $("#stageShuffle"), stageRepeat: $("#stageRepeat"), stageLike: $("#stageLike"),
-  stageAmbient: $("#stageAmbient"),
+  stageAmbient: $("#stageAmbient"), stageWave: $("#stageWave"),
+  stageWaveBars: $("#stageWaveBars"), stageWaveFill: $("#stageWaveFill"),
   themeBtn: $("#themeBtn"), themeLabel: $("#themeLabel"),
   themeIconSun: $("#themeIconSun"), themeIconMoon: $("#themeIconMoon"),
 };
@@ -237,6 +238,7 @@ function playIndex(i, { autoplay = true } = {}) {
   const t = state.tracks[state.index];
   audio.src = t.audio;
   audio.load();
+  ensureAnalyser();
   if (autoplay) {
     audio.play().catch((e) => {
       // surface WHY playback failed instead of failing silently
@@ -258,6 +260,7 @@ function playIndex(i, { autoplay = true } = {}) {
 }
 
 function togglePlay() {
+  buzz(10);
   if (!audio.src) { playIndex(state.index); return; }
   if (audio.paused) {
     setStage(true);
@@ -286,6 +289,8 @@ function updatePlayUI(playing) {
   els.stagePlay.setAttribute("aria-label", playing ? "Pause" : "Play");
   document.body.classList.toggle("paused", !playing);
   document.body.classList.toggle("playing", playing);
+  if (playing) { ensureAnalyser(); if (analyser) startLevels(); }
+  else stopLevels();
 }
 
 function updateProgressUI() {
@@ -297,6 +302,7 @@ function updateProgressUI() {
     els.progress.style.setProperty("--p", `${pct}%`);
     els.stageProgress.value = Math.round(pct * 10);
     els.stageProgress.style.setProperty("--p", `${pct}%`);
+    if (els.stageWave) els.stageWave.style.setProperty("--p", `${pct}%`);
   }
   els.curTime.textContent = fmt(cur);
   els.durTime.textContent = fmt(dur);
@@ -308,10 +314,12 @@ function updateProgressUI() {
 // ---------------------------------------------------------------- events: transport
 els.playBtn.addEventListener("click", togglePlay);
 function prevTrack() {
+  buzz(6);
   if (audio.currentTime > 3) { audio.currentTime = 0; return; }
   playIndex(nextIndex(-1));
 }
 function nextTrack() {
+  buzz(6);
   if (state.repeat === 2) { audio.currentTime = 0; return; }
   playIndex(nextIndex(1));
 }
@@ -331,6 +339,7 @@ function cycleRepeat() {
 function toggleLike() {
   const t = state.tracks[state.index];
   if (!t) return;
+  buzz(12);
   if (state.liked.has(t.id)) state.liked.delete(t.id);
   else state.liked.add(t.id);
   syncTransportUI();
@@ -525,6 +534,8 @@ function syncStage() {
     if (img.complete && img.naturalWidth) img.classList.add("loaded");
   } else img.removeAttribute("src");
 
+  renderWave(t);
+
   if (t.cover) els.stageAmbient.style.backgroundImage = `url("${t.cover}")`;
   else els.stageAmbient.style.removeProperty("background-image");
 
@@ -591,6 +602,158 @@ els.stageMute.addEventListener("click", () => els.muteBtn.click());
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && document.body.classList.contains("stage-open")) setStage(false);
 });
+
+// ---------------------------------------------------------------- audio-reactive stage
+const WAVE_BARS = 56;
+const waveCache = new Map();
+let audioCtx = null, mediaSource = null, analyser = null, freqData = null, levelRaf = 0;
+
+const prefersReducedMotion = () => {
+  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
+};
+const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* unsupported */ } };
+const sameOrigin = (src) => {
+  try { return !!src && new URL(src, location.href).origin === location.origin; } catch { return false; }
+};
+
+// deterministic pseudo-waveform so the scrubber looks right before decoding
+function seededHeights(seedText) {
+  let h = 2166136261;
+  for (const ch of String(seedText)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const out = [];
+  for (let i = 0; i < WAVE_BARS; i++) {
+    h ^= h << 13; h ^= h >>> 17; h ^= h << 5;
+    const r = ((h >>> 0) % 1000) / 1000;
+    const envelope = 0.55 + 0.45 * Math.sin((i / (WAVE_BARS - 1)) * Math.PI);
+    out.push(0.16 + Math.pow(r, 0.85) * 0.84 * envelope);
+  }
+  return out;
+}
+
+function barsMarkup(heights) {
+  return heights.map((h) => `<i style="height:${(h * 100).toFixed(1)}%"></i>`).join("");
+}
+
+async function decodePeaks(track) {
+  if (!audioCtx || !sameOrigin(track.audio)) return null;
+  try {
+    const res = await fetch(track.audio);
+    const buf = await res.arrayBuffer();
+    const decoded = await audioCtx.decodeAudioData(buf);
+    const channel = decoded.getChannelData(0);
+    const block = Math.max(1, Math.floor(channel.length / WAVE_BARS));
+    const step = Math.max(1, Math.floor(block / 24));
+    const peaks = [];
+    for (let i = 0; i < WAVE_BARS; i++) {
+      let sum = 0, count = 0;
+      for (let j = i * block; j < (i + 1) * block; j += step) { sum += Math.abs(channel[j] || 0); count++; }
+      peaks.push(count ? sum / count : 0);
+    }
+    const max = Math.max(...peaks, 0.0001);
+    return peaks.map((p) => Math.max(0.14, Math.min(1, p / max)));
+  } catch { return null; }
+}
+
+function renderWave(track) {
+  if (!track || !els.stageWaveBars) return;
+  const heights = waveCache.get(track.id) || seededHeights(track.id || track.title || "sonora");
+  waveCache.set(track.id, heights);
+  els.stageWaveBars.innerHTML = barsMarkup(heights);
+  els.stageWaveFill.innerHTML = barsMarkup(heights);
+
+  // upgrade decoration to the real peaks when we can decode the file
+  if (sameOrigin(track.audio)) {
+    decodePeaks(track).then((peaks) => {
+      if (!peaks) return;
+      const current = state.tracks[state.index];
+      if (!current || current.id !== track.id) return;
+      waveCache.set(track.id, peaks);
+      els.stageWaveBars.innerHTML = barsMarkup(peaks);
+      els.stageWaveFill.innerHTML = barsMarkup(peaks);
+    });
+  }
+}
+
+function ensureAnalyser() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx || prefersReducedMotion() || !audio.src || !sameOrigin(audio.src)) return false;
+  if (!audioCtx) { try { audioCtx = new Ctx(); } catch { return false; } }
+  if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  // Only route the element through Web Audio once the context is actually running:
+  // a suspended context with a MediaElementSource attached would play silence.
+  if (!mediaSource && audioCtx.state === "running") {
+    try { mediaSource = audioCtx.createMediaElementSource(audio); } catch { return false; }
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.82;
+    mediaSource.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+  }
+  return !!analyser;
+}
+
+function paintEq(bass, mid, high) {
+  const shape = [bass, (bass + mid) / 2, mid, (mid + high) / 1.7];
+  document.querySelectorAll("[data-eq]").forEach((group) => {
+    for (let i = 0; i < group.children.length; i++) {
+      const v = Math.max(0.12, Math.min(1, shape[i % shape.length]));
+      group.children[i].style.height = `${Math.round(v * 100)}%`;
+    }
+  });
+}
+
+function startLevels() {
+  if (!analyser || prefersReducedMotion() || document.hidden) return;
+  cancelAnimationFrame(levelRaf);
+  document.body.classList.add("analyser-on");
+  const tick = () => {
+    analyser.getByteFrequencyData(freqData);
+    let bass = 0, mid = 0, high = 0;
+    for (let i = 0; i < freqData.length; i++) {
+      const v = freqData[i] / 255;
+      if (i < 8) bass += v;
+      else if (i < 26) mid += v;
+      else high += v;
+    }
+    bass /= 8; mid /= 18; high /= Math.max(1, freqData.length - 26);
+    const level = Math.min(1, (bass * 0.55 + mid * 0.3 + high * 0.15) * 1.4);
+    document.body.style.setProperty("--bass", bass.toFixed(3));
+    document.body.style.setProperty("--lvl", level.toFixed(3));
+    paintEq(bass, mid, high);
+    levelRaf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function stopLevels() {
+  cancelAnimationFrame(levelRaf);
+  levelRaf = 0;
+  document.body.classList.remove("analyser-on");
+  document.body.style.setProperty("--lvl", "0");
+  document.body.style.setProperty("--bass", "0");
+  document.querySelectorAll("[data-eq] i").forEach((bar) => bar.style.removeProperty("height"));
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopLevels();
+  else if (!audio.paused) startLevels();
+});
+
+// lock-screen / headphone buttons
+if ("mediaSession" in navigator) {
+  const handlers = {
+    play: () => audio.play().catch(() => {}),
+    pause: () => audio.pause(),
+    nexttrack: () => nextTrack(),
+    previoustrack: () => prevTrack(),
+    seekbackward: () => { audio.currentTime = Math.max(0, audio.currentTime - 10); },
+    seekforward: () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10); },
+  };
+  for (const [action, fn] of Object.entries(handlers)) {
+    try { navigator.mediaSession.setActionHandler(action, fn); } catch { /* unsupported action */ }
+  }
+}
 
 // ---------------------------------------------------------------- theme
 const THEME_KEY = "sonora-theme";

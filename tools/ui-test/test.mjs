@@ -121,6 +121,14 @@ document.querySelectorAll(".row")[0].click();
 check("the stage rises again on the next track", document.body.classList.contains("stage-open"));
 check("ambient backdrop uses the track cover", (document.getElementById("stageAmbient").style.backgroundImage || "").includes("cover-1"), document.getElementById("stageAmbient").style.backgroundImage);
 
+console.log("waveform + audio reactivity");
+const waveBars = document.querySelectorAll("#stageWaveBars i");
+check("waveform rendered with 56 bars", waveBars.length === 56, `${waveBars.length} bars`);
+check("waveform fill layer mirrors it", document.querySelectorAll("#stageWaveFill i").length === waveBars.length);
+check("seek input sits on the waveform", !!document.querySelector("#stageWave #stageProgress"));
+check("bar heights are set", (waveBars[0].getAttribute("style") || "").includes("height"), waveBars[0].getAttribute("style"));
+check("analyser is skipped cleanly without Web Audio", !document.body.classList.contains("analyser-on"));
+
 console.log("stage transport mirrors the bottom bar");
 const stageShuffle = document.getElementById("stageShuffle");
 const barShuffle = document.getElementById("shuffleBtn");

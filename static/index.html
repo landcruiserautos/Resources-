@@ -146,7 +146,7 @@
                   <small id="stageMeta">Sonora Sessions · Demo</small>
                 </div>
                 <div class="stage-tools">
-                  <div class="eq stage-eq" id="stageEq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                  <div class="eq stage-eq" id="stageEq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></div>
                   <a class="src-pill" id="stageSrcPill" href="#" target="_blank" rel="noopener noreferrer" hidden>
                     <svg class="ic ic-sm"><use href="#i-external"/></svg>
                     <span id="stageSrcText">Open source</span>
@@ -159,7 +159,11 @@
 
               <div class="stage-progress">
                 <span class="time" id="stageCur">0:00</span>
-                <input class="slider stage-range" id="stageProgress" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
+                <div class="stage-wave" id="stageWave">
+                  <div class="wave-bars" id="stageWaveBars" aria-hidden="true"></div>
+                  <div class="wave-bars wave-fill" id="stageWaveFill" aria-hidden="true"></div>
+                  <input class="stage-seek" id="stageProgress" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
+                </div>
                 <span class="time" id="stageRem">-0:00</span>
               </div>
 
@@ -266,7 +270,7 @@
       </div>
 
       <div class="extra">
-        <div class="eq" id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="eq" id="eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <button class="icon-btn" id="muteBtn" type="button" aria-label="Mute"><svg class="ic" id="volIcon"><use href="#i-vol"/></svg></button>
         <input class="slider vol" id="volume" type="range" min="0" max="100" value="80" aria-label="Volume" />
       </div>
