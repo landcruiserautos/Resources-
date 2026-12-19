@@ -1,12 +1,11 @@
-# Sonora — paste a link, play the music 🎧
+# Sonora
 
-A glassmorphic web player where you **paste a link from TikTok, Instagram, YouTube, X,
-SoundCloud** (or 1,000+ other sites) and it extracts the audio and plays it right in the
-browser — with a full queue, transport controls, volume, shuffle/repeat, and a demo
-library that works offline.
+Paste a link from TikTok, Instagram, YouTube, X or SoundCloud and the audio plays in the
+browser — queue, transport controls, volume, shuffle and repeat included. Four bundled
+demo tracks make the player usable offline.
 
-Inspired by the glassmorphism reference concepts: frosted panels over an ambient room
-backdrop, plus a chunky minimal transport bar.
+UI: glass panels over an ambient backdrop, source filtering, keyboard transport, and
+motion that respects `prefers-reduced-motion`.
 
 ![background](static/img/background.jpg)
 
@@ -104,8 +103,9 @@ server.py                  FastAPI app: /api/extract (yt-dlp), /api/health, stat
 vercel.json                Vercel function config (duration, bundle excludes)
 requirements.txt           fastapi · uvicorn · yt-dlp
 static/index.html          UI shell + icon sprite
-static/styles.css          glassmorphism design system
-static/app.js              player, queue, extraction flow
+static/styles.css          glass + motion design system
+static/app.js              player, queue, source filter, extraction flow
+tools/ui-test/             jsdom regression test for the transport + filters
 static/img/                generated backdrop + demo covers
 demo/generate_demo_audio.py  regenerates the four demo WAV loops
 demo/*.wav                 demo tracks (seamless loops, ~1 MB each)

@@ -86,6 +86,24 @@ check("track list rendered", rows.length >= 4, `found ${rows.length}`);
 rows[2].click();
 check("row 3 becomes active", rows[2].classList.contains("active") || document.querySelectorAll(".row")[2].classList.contains("active"));
 
+console.log("playing state");
+check("body gets .playing class", document.body.classList.contains("playing"));
+
+console.log("source filter");
+const ytBtn = document.querySelector('.nav-item[data-source="youtube"]');
+const demoBtn = document.querySelector('.nav-item[data-source="demo"]');
+const allBtn = document.querySelector('.nav-item[data-source="all"]');
+check("source nav rendered", !!ytBtn && !!demoBtn && !!allBtn);
+ytBtn.click();
+check("YouTube filter hides demo-only tracks", document.querySelectorAll(".row").length === 0, `${document.querySelectorAll(".row").length} rows`);
+check("clicked source becomes active", ytBtn.classList.contains("active") && !allBtn.classList.contains("active"));
+demoBtn.click();
+check("Demo filter restores the demo tracks", document.querySelectorAll(".row").length === 4, `${document.querySelectorAll(".row").length} rows`);
+allBtn.click();
+check("All clears the filter", document.querySelectorAll(".row").length === 4 && allBtn.classList.contains("active"));
+check("dead placeholder navs removed", document.querySelectorAll("[data-stub]").length === 0);
+check("document is branded Sonora", /Sonora$/.test(document.title), document.title);
+
 check("no page errors after interaction", pageErrors.length === 0, pageErrors.join(" | "));
 
 if (failures) {

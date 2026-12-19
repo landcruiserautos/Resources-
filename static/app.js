@@ -22,6 +22,7 @@ const state = {
   liked: new Set(),
   seeking: false,
   filter: "",
+  sourceFilter: "all",
 };
 
 // ---------------------------------------------------------------- helpers
@@ -101,12 +102,21 @@ function loadExtracted() {
 }
 
 // ---------------------------------------------------------------- rendering
+function sourceMatches(source, key) {
+  if (key === "all") return true;
+  const s = String(source || "").toLowerCase();
+  if (key === "x") return s === "x" || s.startsWith("twitter");
+  if (key === "demo") return s === "demo";
+  return s.includes(key);
+}
+
 function visibleTracks() {
   const f = state.filter.trim().toLowerCase();
-  if (!f) return state.tracks.map((t, i) => ({ t, i }));
   return state.tracks
     .map((t, i) => ({ t, i }))
+    .filter(({ t }) => sourceMatches(t.source, state.sourceFilter))
     .filter(({ t }) =>
+      !f ||
       t.title.toLowerCase().includes(f) ||
       (t.artist || "").toLowerCase().includes(f) ||
       (t.source || "").toLowerCase().includes(f));
@@ -122,7 +132,7 @@ function renderRows() {
   els.rows.innerHTML = list.map(({ t, i }, visIdx) => {
     const active = i === state.index;
     return `
-    <div class="row ${active ? "active" : ""}" data-i="${i}" style="animation-delay:${Math.min(visIdx * 30, 240)}ms" role="button" tabindex="0">
+    <div class="row ${active ? "active" : ""}" data-i="${i}" style="--i:${visIdx}" role="button" tabindex="0">
       <span class="r-idx">
         <span class="num">${i + 1}</span>
         <svg class="ic hover-play" style="width:14px;height:14px"><use href="#i-play"/></svg>
@@ -156,7 +166,7 @@ function renderQueue() {
   els.queue.innerHTML = state.tracks.map((t, i) => {
     const active = i === state.index;
     return `
-    <div class="q-item ${active ? "active" : ""}" data-i="${i}" style="animation-delay:${Math.min(i * 30, 200)}ms">
+    <div class="q-item ${active ? "active" : ""}" data-i="${i}" style="--i:${i}">
       ${coverFor(t, "q-cover")}
       <span class="q-meta">
         <span class="q-title">${esc(t.title)}</span>
@@ -242,6 +252,7 @@ function updatePlayUI(playing) {
   els.pauseIcon.toggleAttribute("hidden", !playing);
   els.playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
   document.body.classList.toggle("paused", !playing);
+  document.body.classList.toggle("playing", playing);
 }
 
 function updateProgressUI() {
@@ -451,14 +462,23 @@ document.getElementById("chips").addEventListener("click", (e) => {
   els.input.focus();
 });
 
-// stub nav items
-document.querySelectorAll("[data-stub]").forEach((el) =>
-  el.addEventListener("click", (e) => {
-    e.preventDefault();
-    document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
-    el.classList.add("active");
-    toast(`${el.textContent.trim()} is a UI placeholder in this demo`);
-  }));
+// source filter (sidebar)
+document.querySelectorAll(".nav-item[data-source]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item[data-source]").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.sourceFilter = btn.dataset.source;
+    renderRows();
+  });
+});
+
+// hero spotlight — the glass catches the cursor light
+const heroEl = document.querySelector(".hero");
+heroEl.addEventListener("pointermove", (e) => {
+  const r = heroEl.getBoundingClientRect();
+  heroEl.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  heroEl.style.setProperty("--my", `${e.clientY - r.top}px`);
+});
 
 // keyboard shortcuts
 window.addEventListener("keydown", (e) => {
