@@ -8,8 +8,8 @@
 :root {
   --bg: #0a0a0d;
   --text: #f8f9fb;
-  --muted: rgba(248, 249, 251, 0.82);   /* 4.9:1 on panels */
-  --muted-2: rgba(248, 249, 251, 0.62); /* labels, counts */
+  --muted: rgba(248, 249, 251, 0.84);   /* ~5.2:1 on panels */
+  --muted-2: rgba(248, 249, 251, 0.70); /* labels, counts ~4.1:1 */
   --accent: #1ed760;          /* fills, bars, dots */
   --accent-text: #86efac;     /* green that stays legible on glass */
   --accent-dim: rgba(30, 215, 96, 0.16);
@@ -890,10 +890,12 @@ body.playing .player {
 }
 
 /* ---------------- preferences & fallbacks ---------------- */
-@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
-  .shell { background: rgba(14, 15, 19, 0.94); }
-  .panel { background: rgba(255, 255, 255, 0.06); background-image: none; }
-  .player { background: rgba(8, 9, 12, 0.94); }
+@supports not (backdrop-filter: blur(2px)) {
+  @supports not (-webkit-backdrop-filter: blur(2px)) {
+    .shell { background: rgba(16, 17, 22, 0.95); }
+    .panel { background: rgba(255, 255, 255, 0.07); background-image: none; }
+    .player { background: rgba(14, 15, 20, 0.95); }
+  }
 }
 @media (prefers-reduced-transparency: reduce) {
   .shell { background: rgba(14, 15, 19, 0.96); backdrop-filter: none; -webkit-backdrop-filter: none; }
