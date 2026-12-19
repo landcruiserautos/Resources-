@@ -168,7 +168,13 @@ function renderRows() {
   }).join("");
 }
 
+function paintCount() {
+  const n = state.tracks.length;
+  els.count.textContent = `${n} track${n === 1 ? "" : "s"}`;
+}
+
 function renderQueue() {
+  paintCount();
   const list = visibleTracks();
   if (!list.length) {
     const filtered = state.sourceFilter !== "all" || state.filter.trim();
@@ -193,7 +199,7 @@ function renderQueue() {
 function renderMeta() {
   const t = state.tracks[state.index];
   if (!t) return;
-  els.count.textContent = `${state.tracks.length} track${state.tracks.length === 1 ? "" : "s"}`;
+  paintCount();
   els.nowTitle.textContent = t.title;
   els.nowArtist.textContent = t.artist || "Unknown artist";
   // cover

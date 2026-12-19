@@ -1,5 +1,7 @@
 # Sonora
 
+**Live:** <https://sonoraplays.vercel.app>
+
 Paste a link from TikTok, Instagram, YouTube, X or SoundCloud and the audio plays in the
 browser — queue, transport controls, volume, shuffle and repeat included. The queue
 starts empty and is kept in the browser, so what you paste is still there next visit.
