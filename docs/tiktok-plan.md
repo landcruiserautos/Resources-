@@ -6,7 +6,7 @@ Reuse `@lavourbags`. 4 followers, no violations — nothing to lose, and you ski
 
 - **Handle:** one word, product-shaped. Candidates: `sonora.audio`, `usesonora`, `sonora.sounds`, `linktosong`. Availability can only be checked in the app — take the first that's free. Handle changes are rate-limited, so this is a one-shot decision.
 - **Name:** `Sonora` · **Bio:** `paste a link → it plays`
-- **Photo:** the app's own glass panel on the dark background, cropped square. Recognisable at 32px, matches the videos.
+- **Photo:** `assets/brand/pfp-focus-1080.png` — the glass panel with the green→cyan meter on the room backdrop. Checked circle-cropped at 32/48/64px (`assets/brand/pfp-legibility.png`); use this one, not the wider `pfp-1080.png`, because the bars need to survive a small avatar.
 - **Account type:** Personal. Never Business — Business accounts lose the full sound library and trending sounds.
 - **Link in bio:** `https://sonoraplays.vercel.app` — short enough to say out loud, no suffix.
 
@@ -73,3 +73,17 @@ Ignore view counts on single posts. Two weeks is the shortest window where a sig
 - No `#fyp #viral #foryou` walls. Two descriptive hashtags, maximum.
 - No trending-audio clip where the audio is the only thing happening — the player must be visible in the first second.
 - No on-screen explanation of how the app works. One line of text per video, ever.
+
+## 8. Assets
+
+| File | Use |
+|---|---|
+| `assets/brand/pfp-focus-1080.png` | TikTok / Instagram avatar — tight crop, reads at 32px |
+| `assets/brand/pfp-1080.png` | Same icon, wider framing — app stores, GitHub org avatar |
+| `assets/brand/pfp-legibility.png` | Proof sheet: circle-masked at 32/48/64px on dark and light |
+| `assets/brand/banner-youtube-2048x1152.png` | YouTube channel art (safe area: keep a handle inside the central 1235×338) |
+| `assets/brand/banner-x-1500x500.png` | X / Twitter header, bottom-biased so the waveform stays in frame |
+| `assets/brand/og-1200x630.png` | Master link-preview card; the app serves a 91 KB `og.jpg` version |
+| `assets/brand/banner.png`, `pfp.png` | Untouched originals |
+
+TikTok has no profile banner. The cover grid of your videos *is* the banner, so those nine thumbnails matter more than any header image.
