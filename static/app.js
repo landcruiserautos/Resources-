@@ -41,6 +41,8 @@ const els = {
   nowCoverImg: $("#nowCoverImg"), nowTitle: $("#nowTitle"), nowArtist: $("#nowArtist"),
   likeBtn: $("#likeBtn"), eq: $("#eq"), filterInput: $("#filterInput"),
   clearBtn: $("#clearBtn"),
+  cardCover: $("#cardCover"), cardTitle: $("#cardTitle"),
+  cardArtist: $("#cardArtist"), cardBar: $("#cardBar"),
 };
 
 function fmt(sec) {
@@ -193,6 +195,18 @@ function renderMeta() {
     if (img.complete && img.naturalWidth) img.classList.add("loaded");
   } else img.removeAttribute("src");
 
+  // large artwork card in the right panel
+  els.cardTitle.textContent = t.title;
+  els.cardArtist.textContent = t.artist || "Unknown artist";
+  const card = els.cardCover;
+  card.classList.remove("loaded");
+  if (t.cover) {
+    card.onload = () => card.classList.add("loaded");
+    card.onerror = () => card.removeAttribute("src");
+    card.src = t.cover;
+    if (card.complete && card.naturalWidth) card.classList.add("loaded");
+  } else card.removeAttribute("src");
+
   els.likeBtn.classList.toggle("liked", state.liked.has(t.id));
   document.title = `${t.title} · Sonora`;
 }
@@ -265,6 +279,7 @@ function updateProgressUI() {
   }
   els.curTime.textContent = fmt(cur);
   els.durTime.textContent = fmt(dur);
+  if (els.cardBar) els.cardBar.style.width = `${dur ? (cur / dur) * 100 : 0}%`;
 }
 
 // ---------------------------------------------------------------- events: transport

@@ -86,6 +86,11 @@ check("track list rendered", rows.length >= 4, `found ${rows.length}`);
 rows[2].click();
 check("row 3 becomes active", rows[2].classList.contains("active") || document.querySelectorAll(".row")[2].classList.contains("active"));
 
+console.log("now-playing artwork card");
+check("card shows the selected track", document.getElementById("cardTitle").textContent.includes("Neon Rain"), document.getElementById("cardTitle").textContent);
+check("card artwork loads that track's cover", (document.getElementById("cardCover").getAttribute("src") || "").includes("cover-3"), document.getElementById("cardCover").getAttribute("src"));
+check("card artist is filled", document.getElementById("cardArtist").textContent.length > 0);
+
 console.log("playing state");
 check("body gets .playing class", document.body.classList.contains("playing"));
 

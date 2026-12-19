@@ -93,11 +93,11 @@
           </form>
 
           <div class="chips" id="chips">
-            <button type="button" class="chip" data-ph="https://www.tiktok.com/@creator/video/1234567890…">TikTok</button>
-            <button type="button" class="chip" data-ph="https://www.instagram.com/reel/AbC123…">Instagram</button>
-            <button type="button" class="chip" data-ph="https://www.youtube.com/watch?v=dQw4w9WgXcQ…">YouTube</button>
-            <button type="button" class="chip" data-ph="https://x.com/user/status/1234567890…">X</button>
-            <button type="button" class="chip" data-ph="https://soundcloud.com/artist/track">SoundCloud</button>
+            <button type="button" class="chip tiktok" data-ph="https://www.tiktok.com/@creator/video/1234567890…"><span class="chip-ic"><svg class="ic"><use href="#i-mic"/></svg></span>TikTok</button>
+            <button type="button" class="chip instagram" data-ph="https://www.instagram.com/reel/AbC123…"><span class="chip-ic"><svg class="ic"><use href="#i-compass"/></svg></span>Instagram</button>
+            <button type="button" class="chip youtube" data-ph="https://www.youtube.com/watch?v=dQw4w9WgXcQ…"><span class="chip-ic"><svg class="ic"><use href="#i-play"/></svg></span>YouTube</button>
+            <button type="button" class="chip x" data-ph="https://x.com/user/status/1234567890…"><span class="chip-ic"><svg class="ic"><use href="#i-x"/></svg></span>X</button>
+            <button type="button" class="chip soundcloud" data-ph="https://soundcloud.com/artist/track"><span class="chip-ic"><svg class="ic"><use href="#i-radio"/></svg></span>SoundCloud</button>
           </div>
 
           <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -117,6 +117,20 @@
 
       <!-- ======================= RIGHT PANEL ======================= -->
       <aside class="rightbar">
+        <div class="now-card" id="nowCard">
+          <div class="now-art">
+            <img id="cardCover" alt="" />
+            <span class="cover-fallback" aria-hidden="true">♪</span>
+            <div class="art-sheen" aria-hidden="true"></div>
+          </div>
+          <div class="card-meta">
+            <p class="card-kicker">Now playing</p>
+            <b id="cardTitle">Midnight Drive</b>
+            <small id="cardArtist">Sonora Sessions</small>
+          </div>
+          <div class="card-progress" aria-hidden="true"><i id="cardBar"></i></div>
+        </div>
+
         <div class="queue-head">
           <h3>Up next</h3>
           <button class="ghost-btn" id="clearBtn" type="button" title="Remove extracted tracks">Clear</button>
