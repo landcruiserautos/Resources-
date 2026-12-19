@@ -49,6 +49,7 @@
   --btn-fg: #0a0a0d;
   --bg-brightness: 1.04;
   --sheen: rgba(255, 255, 255, 0.24);
+  --veil: rgba(6, 7, 10, 0.58);
   --wave-base: rgba(255, 255, 255, 0.22);
   --wave-hover: rgba(255, 255, 255, 0.34);
   --ambient-1: rgba(9, 10, 14, 0.72);
@@ -972,6 +973,88 @@ body.analyser-on .q-eq i {
   transition: height 90ms linear;
 }
 
+/* ---------------- focus mode: only the player ---------------- */
+.focus-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--veil);
+  backdrop-filter: blur(26px) saturate(120%);
+  -webkit-backdrop-filter: blur(26px) saturate(120%);
+  transition: opacity 400ms var(--ease-out);
+}
+body.focus-mode .focus-veil { opacity: 1; }
+
+/* the whole app steps out of the way — the card is the only thing left */
+body.focus-mode .shell {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  height: 100vh;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  visibility: hidden;
+}
+body.focus-mode .stage {
+  visibility: visible;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(760px, calc(100vw - 40px));
+  max-height: min(80vh, 620px);
+  z-index: 80;
+  box-shadow: 0 50px 140px -40px rgba(0, 0, 0, 0.7), var(--rim-light);
+  animation: focus-in 440ms var(--ease-out) both;
+}
+@keyframes focus-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.965); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+body.focus-mode .stage-inner {
+  grid-template-columns: minmax(190px, 42%) minmax(0, 1fr);
+  gap: clamp(20px, 2.2vw, 30px);
+  padding: clamp(20px, 2.4vw, 30px);
+}
+body.focus-mode .stage-art { border-radius: 20px; }
+body.focus-mode .stage-titles b { font-size: clamp(24px, 3.2vw, 36px); }
+body.focus-mode .stage-titles small { font-size: 15px; }
+body.focus-mode .stage-wave { height: 58px; }
+body.focus-mode .stage-play { width: 70px; height: 70px; }
+body.focus-mode .stage-play .ic-xl { width: 30px; height: 30px; }
+body.focus-mode .stage-skip { width: 48px; height: 48px; }
+body.focus-mode .stage-skip .ic { width: 24px; height: 24px; }
+body.focus-mode .stage-transport { gap: 18px; }
+
+@media (max-width: 640px) {
+  body.focus-mode .stage {
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 96px);
+  }
+  body.focus-mode .stage-inner { grid-template-columns: 1fr; gap: 16px; }
+  body.focus-mode .stage-art { max-width: 46vw; margin: 0 auto; }
+  body.focus-mode .stage-titles b { font-size: 22px; }
+  body.focus-mode .stage-wave { height: 44px; }
+}
+
+.src-chip.focus-chip {
+  color: var(--violet);
+  background: rgba(167, 139, 250, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.3);
+}
+[data-theme="light"] .src-chip.focus-chip {
+  color: #6d28d9;
+  background: rgba(124, 58, 237, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(124, 58, 237, 0.22);
+}
+#focusBtn[aria-pressed="true"] { color: var(--accent-text); }
+
 /* ---------------- player bar ---------------- */
 .player {
   transition: box-shadow var(--dur-slow) var(--ease-out),
@@ -1136,7 +1219,7 @@ body.playing .player {
   transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
   max-width: min(560px, 86vw);
   text-align: center;
-  z-index: 70;
+  z-index: 90;   /* above the focus veil */
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.err { border-color: rgba(255, 107, 107, 0.4); color: #ffb3b3; }
@@ -1261,6 +1344,7 @@ body.playing .player {
   --btn-fg: #ffffff;
   --bg-brightness: 1;
   --sheen: rgba(255, 255, 255, 0.42);
+  --veil: rgba(250, 250, 252, 0.62);
   --wave-base: rgba(16, 19, 26, 0.22);
   --wave-hover: rgba(16, 19, 26, 0.34);
   --ambient-1: rgba(255, 255, 255, 0.74);

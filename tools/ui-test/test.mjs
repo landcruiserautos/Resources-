@@ -159,6 +159,26 @@ sleepBtn.click();
 sleepBtn.click();
 check("cycling past 60 turns the timer off", sleepLabel.textContent === "Sleep" && !sleepBtn.classList.contains("on"), sleepLabel.textContent);
 
+console.log("focus mode (only the player)");
+const focusBtn = document.getElementById("focusBtn");
+const stageExpand = document.getElementById("stageExpand");
+focusBtn.click();
+check("sidebar toggle enters focus", document.body.classList.contains("focus-mode"));
+check("focus mode opens the card", document.body.classList.contains("stage-open"));
+check("toggle reports pressed state", focusBtn.getAttribute("aria-pressed") === "true");
+check("toggle label flips", document.getElementById("focusLabel").textContent === "Exit focus", document.getElementById("focusLabel").textContent);
+check("expand icon hides while focused", stageExpand.hasAttribute("hidden"));
+document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+check("Esc leaves focus mode", !document.body.classList.contains("focus-mode"));
+check("the card stays open after leaving focus", document.body.classList.contains("stage-open"));
+check("toggle label returns", document.getElementById("focusLabel").textContent === "Focus mode");
+stageExpand.click();
+check("the card's expand icon re-enters focus", document.body.classList.contains("focus-mode"));
+document.getElementById("stageClose").click();
+check("the card's close button exits focus first", !document.body.classList.contains("focus-mode") && document.body.classList.contains("stage-open"));
+document.getElementById("stageClose").click();
+check("a second close puts the card away", !document.body.classList.contains("stage-open"));
+
 console.log("stage transport mirrors the bottom bar");
 const stageShuffle = document.getElementById("stageShuffle");
 const barShuffle = document.getElementById("shuffleBtn");

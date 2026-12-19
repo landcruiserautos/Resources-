@@ -21,6 +21,7 @@
   <div class="blob blob-a" aria-hidden="true"></div>
   <div class="blob blob-b" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
+  <div class="focus-veil" id="focusVeil" aria-hidden="true"></div>
 
   <!-- shared icon sprite -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -46,6 +47,9 @@
       <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><path d="M3.8 6h.01M3.8 12h.01M3.8 18h.01" stroke-width="2.6"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9V4h5"/><path d="M20 15v5h-5"/><path d="M15 4h5v5"/><path d="M9 20H4v-5"/>
+      </symbol>
       <symbol id="i-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
         <circle cx="12" cy="13" r="8"/>
         <path d="M12 9.5V13l2.4 1.6"/>
@@ -93,6 +97,12 @@
         </nav>
 
         <div class="side-foot">
+          <button type="button" class="nav-item" id="focusBtn" aria-pressed="false">
+            <span class="src-chip focus-chip">
+              <svg class="ic ic-sm"><use href="#i-expand"/></svg>
+            </span>
+            <span id="focusLabel">Focus mode</span>
+          </button>
           <button type="button" class="nav-item" id="themeBtn" aria-label="Switch to light theme">
             <span class="src-chip theme-chip">
               <svg class="ic ic-sm" id="themeIconSun"><use href="#i-sun"/></svg>
@@ -156,6 +166,9 @@
                     <svg class="ic ic-sm"><use href="#i-external"/></svg>
                     <span id="stageSrcText">Open source</span>
                   </a>
+                  <button class="icon-btn stage-expand" id="stageExpand" type="button" aria-label="Focus mode" title="Focus mode">
+                    <svg class="ic"><use href="#i-expand"/></svg>
+                  </button>
                   <button class="src-pill sleep-chip" id="sleepBtn" type="button" aria-label="Sleep timer">
                     <svg class="ic ic-sm"><use href="#i-timer"/></svg>
                     <span id="sleepLabel">Sleep</span>

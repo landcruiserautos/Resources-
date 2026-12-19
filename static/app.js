@@ -55,6 +55,7 @@ const els = {
   stageShuffle: $("#stageShuffle"), stageRepeat: $("#stageRepeat"), stageLike: $("#stageLike"),
   stageAmbient: $("#stageAmbient"), stageWave: $("#stageWave"),
   sleepBtn: $("#sleepBtn"), sleepLabel: $("#sleepLabel"),
+  focusBtn: $("#focusBtn"), focusLabel: $("#focusLabel"), stageExpand: $("#stageExpand"),
   stageWaveBars: $("#stageWaveBars"), stageWaveFill: $("#stageWaveFill"),
   themeBtn: $("#themeBtn"), themeLabel: $("#themeLabel"),
   themeIconSun: $("#themeIconSun"), themeIconMoon: $("#themeIconMoon"),
@@ -565,7 +566,19 @@ function syncTransportUI() {
   els.stageLike.classList.toggle("liked", liked);
 }
 
+function setFocus(on) {
+  if (on) setStage(true);
+  document.body.classList.toggle("focus-mode", on);
+  els.focusBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  els.focusLabel.textContent = on ? "Exit focus" : "Focus mode";
+  els.stageExpand.toggleAttribute("hidden", on);
+  els.stageClose.setAttribute("aria-label", on ? "Exit focus mode" : "Back to the paste form");
+  els.stageClose.title = on ? "Exit focus" : "Back to paste";
+}
+
 function setStage(open) {
+  // leaving the stage always leaves focus mode with it
+  if (!open && document.body.classList.contains("focus-mode")) setFocus(false);
   document.body.classList.toggle("stage-open", open);
   els.stage.toggleAttribute("hidden", !open);
   // the bottom bar is invisible while the stage owns the transport — keep it
@@ -574,7 +587,15 @@ function setStage(open) {
   if (open) syncStage();
 }
 
-els.stageClose.addEventListener("click", () => setStage(false));
+els.stageClose.addEventListener("click", () => {
+  if (document.body.classList.contains("focus-mode")) setFocus(false);
+  else setStage(false);
+});
+els.stageExpand.addEventListener("click", () => { buzz(8); setFocus(true); });
+els.focusBtn.addEventListener("click", () => {
+  buzz(8);
+  setFocus(!document.body.classList.contains("focus-mode"));
+});
 els.stagePlay.addEventListener("click", () => togglePlay());
 els.stageShuffle.addEventListener("click", () => toggleShuffle());
 els.stageRepeat.addEventListener("click", () => cycleRepeat());
@@ -602,7 +623,9 @@ els.stageVolume.addEventListener("input", () => {
 els.stageMute.addEventListener("click", () => els.muteBtn.click());
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && document.body.classList.contains("stage-open")) setStage(false);
+  if (e.key !== "Escape") return;
+  if (document.body.classList.contains("focus-mode")) setFocus(false);
+  else if (document.body.classList.contains("stage-open")) setStage(false);
 });
 
 // ---------------------------------------------------------------- audio-reactive stage
