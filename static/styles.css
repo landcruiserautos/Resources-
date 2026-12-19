@@ -815,38 +815,29 @@ body.playing .stage-art img.loaded { transform: scale(1.06); }
   color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.stage-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.stage-tools { display: flex; align-items: center; gap: 4px; flex: none; }
 .stage-eq { margin-right: 2px; }
 
-.src-pill {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 11.5px; font-weight: 600;
-  color: var(--muted);
-  text-decoration: none;
-  background: var(--glass-3);
-  border: 1px solid var(--line-soft);
-  border-radius: 999px;
-  padding: 5px 11px;
-  max-width: 168px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
-              transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+/* text that only screen readers get — the card controls are icon-only */
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
-.src-pill:hover {
-  color: var(--accent-text);
-  border-color: rgba(30, 215, 96, 0.45);
-  transform: translateY(-1px);
-}
-.src-pill:active { transform: scale(0.97); }
 
-/* the sleep chip is a button, not a link */
-button.src-pill { font-family: inherit; cursor: pointer; }
+/* the card's three tools share the icon button language, so nothing is a pill */
+.stage-tools .icon-btn { width: 30px; height: 30px; }
+.stage-src:hover { color: var(--accent-text); }
 .sleep-chip.on {
   color: var(--accent-text);
-  border-color: rgba(30, 215, 96, 0.5);
   background: var(--accent-dim);
+  box-shadow: inset 0 0 0 1px rgba(30, 215, 96, 0.4);
 }
-.sleep-chip.on .ic { filter: drop-shadow(0 0 5px rgba(30, 215, 96, 0.6)); }
+.sleep-chip.on .ic { filter: drop-shadow(0 0 6px rgba(30, 215, 96, 0.7)); }
 
 .stage-close { width: 30px; height: 30px; }
 .stage-progress { display: flex; align-items: center; gap: 12px; margin-top: auto; }
@@ -969,9 +960,8 @@ body.stage-open .now-card { display: none; }
 @media (max-width: 640px) {
   .stage-inner { grid-template-columns: 84px minmax(0, 1fr); }
   .stage-head { gap: 8px; }
-  .src-pill { display: none; }
+  .stage-src { display: none; }
   .stage-eq { display: none; }
-  .stage-tools .sleep-chip { display: inline-flex; padding: 5px 9px; }
   .stage-play { width: 46px; height: 46px; }
 }
 
