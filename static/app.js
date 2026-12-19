@@ -597,7 +597,10 @@ function syncStage() {
   if (t.page_url) {
     els.stageSrcPill.hidden = false;
     els.stageSrcPill.href = t.page_url;
-    els.stageSrcText.textContent = t.source ? `Open ${t.source}` : "Open source";
+    const openLabel = t.source ? `Open on ${t.source}` : "Open the original link";
+    els.stageSrcText.textContent = openLabel;
+    els.stageSrcPill.setAttribute("aria-label", openLabel);
+    els.stageSrcPill.title = openLabel;
   } else {
     els.stageSrcPill.hidden = true;
     els.stageSrcPill.removeAttribute("href");
@@ -904,9 +907,17 @@ let sleepTimeout = null, sleepTicker = null, sleepEndsAt = 0;
 function paintSleep() {
   const mins = state.sleepMinutes;
   els.sleepBtn.classList.toggle("on", mins > 0);
-  if (!mins) { els.sleepLabel.textContent = "Sleep"; return; }
+  if (!mins) {
+    els.sleepLabel.textContent = "Sleep";
+    els.sleepBtn.setAttribute("aria-label", "Sleep timer: off");
+    els.sleepBtn.title = "Sleep timer: off";
+    return;
+  }
   const left = Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000));
   els.sleepLabel.textContent = `${left}m`;
+  const label = `Sleep timer: ${left} min left`;
+  els.sleepBtn.setAttribute("aria-label", label);
+  els.sleepBtn.title = label;
 }
 
 function setSleep(minutes) {

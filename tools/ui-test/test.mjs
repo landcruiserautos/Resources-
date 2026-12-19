@@ -208,6 +208,21 @@ document.querySelectorAll(".row")[0].click();
 check("the stage rises again on the next track", document.body.classList.contains("stage-open"));
 check("ambient backdrop uses the track cover", (document.getElementById("stageAmbient").style.backgroundImage || "").includes("background.jpg"), document.getElementById("stageAmbient").style.backgroundImage);
 
+console.log("card tools are one icon row");
+const toolControls = [...document.querySelectorAll(".stage-tools > button, .stage-tools > a")];
+check("four controls sit in the header row", toolControls.length === 4, `${toolControls.length}`);
+check("all four are icon buttons", toolControls.every((el) => el.classList.contains("icon-btn")),
+  toolControls.map((el) => el.id).join(","));
+check("none of them print visible text",
+  toolControls.every((el) => [...el.querySelectorAll("span")].every((sp) => sp.classList.contains("sr-only"))),
+  toolControls.map((el) => el.textContent.trim()).join("|"));
+check("the sleep control explains itself in a tooltip",
+  document.getElementById("sleepBtn").title === "Sleep timer: off",
+  document.getElementById("sleepBtn").title);
+check("the open-link control names the source",
+  /open on/i.test(document.getElementById("stageSrcPill").getAttribute("aria-label") || ""),
+  document.getElementById("stageSrcPill").getAttribute("aria-label"));
+
 console.log("waveform + audio reactivity");
 const waveBars = document.querySelectorAll("#stageWaveBars i");
 check("waveform rendered with 56 bars", waveBars.length === 56, `${waveBars.length} bars`);
@@ -287,6 +302,8 @@ const sleepLabel = document.getElementById("sleepLabel");
 check("sleep timer starts off", sleepLabel.textContent === "Sleep", sleepLabel.textContent);
 sleepBtn.click();
 check("first tap arms 15 minutes", sleepLabel.textContent === "15m" && sleepBtn.classList.contains("on"), sleepLabel.textContent);
+check("the armed timer explains itself in its tooltip", /15 min left/.test(sleepBtn.title), sleepBtn.title);
+check("armed state is a glow, not a label", sleepBtn.classList.contains("icon-btn") && sleepLabel.classList.contains("sr-only"));
 sleepBtn.click();
 check("second tap arms 30 minutes", sleepLabel.textContent === "30m", sleepLabel.textContent);
 sleepBtn.click();

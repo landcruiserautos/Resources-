@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=13" />
+  <link rel="stylesheet" href="/static/styles.css?v=14" />
   <script>
     /* paint the saved theme before first paint so there is no flash */
     try { localStorage.getItem("sonora-theme") === "dark" && (document.documentElement.dataset.theme = "dark"); } catch (e) {}
@@ -171,16 +171,17 @@
                 </div>
                 <div class="stage-tools">
                   <div class="eq stage-eq" id="stageEq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-                  <a class="src-pill" id="stageSrcPill" href="#" target="_blank" rel="noopener noreferrer" hidden>
-                    <svg class="ic ic-sm"><use href="#i-external"/></svg>
-                    <span id="stageSrcText">Open source</span>
+                  <a class="icon-btn stage-src" id="stageSrcPill" href="#" target="_blank" rel="noopener noreferrer"
+                     aria-label="Open the original link" title="Open the original link" hidden>
+                    <svg class="ic"><use href="#i-external"/></svg>
+                    <span class="sr-only" id="stageSrcText">Open the original link</span>
                   </a>
                   <button class="icon-btn stage-expand" id="stageExpand" type="button" aria-label="Focus mode" title="Focus mode">
                     <svg class="ic"><use href="#i-expand"/></svg>
                   </button>
-                  <button class="src-pill sleep-chip" id="sleepBtn" type="button" aria-label="Sleep timer">
-                    <svg class="ic ic-sm"><use href="#i-timer"/></svg>
-                    <span id="sleepLabel">Sleep</span>
+                  <button class="icon-btn sleep-chip" id="sleepBtn" type="button" aria-label="Sleep timer: off" title="Sleep timer: off">
+                    <svg class="ic"><use href="#i-timer"/></svg>
+                    <span class="sr-only" id="sleepLabel">Sleep</span>
                   </button>
                   <button class="icon-btn stage-close" id="stageClose" type="button" aria-label="Back to the paste form" title="Back to paste">
                     <svg class="ic"><use href="#i-chevron-up"/></svg>
@@ -311,6 +312,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="/static/app.js?v=13"></script>
+  <script src="/static/app.js?v=14"></script>
 </body>
 </html>
