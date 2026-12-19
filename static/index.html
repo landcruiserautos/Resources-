@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sonora — paste a link, play the music</title>
+  <meta name="description" content="Paste a TikTok, Instagram, YouTube or SoundCloud link and play its audio with a glassmorphic player." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%231ed760'/><path d='M40 68V34l30-6v30' stroke='%230b0b0f' stroke-width='7' fill='none' stroke-linecap='round'/><circle cx='35' cy='68' r='7' fill='%230b0b0f'/><circle cx='65' cy='58' r='7' fill='%230b0b0f'/></svg>" />
+</head>
+<body>
+  <!-- ambient backdrop -->
+  <div class="bg" aria-hidden="true"></div>
+  <div class="blob blob-a" aria-hidden="true"></div>
+  <div class="blob blob-b" aria-hidden="true"></div>
+
+  <!-- shared icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.6.6 0 0 0 .92.5l10.6-6.8a.6.6 0 0 0 0-1L8.92 4.7A.6.6 0 0 0 8 5.2Z" fill="currentColor"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4" fill="currentColor"/></symbol>
+      <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19.6 5.4v13.2a.7.7 0 0 1-1.08.58L9.3 12.6a.7.7 0 0 1 0-1.2l9.22-6.58a.7.7 0 0 1 1.08.58Z" fill="currentColor"/><rect x="4" y="5" width="2.6" height="14" rx="1.2" fill="currentColor"/></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="M4.4 5.4v13.2a.7.7 0 0 0 1.08.58l9.22-6.58a.7.7 0 0 0 0-1.2L5.48 4.82A.7.7 0 0 0 4.4 5.4Z" fill="currentColor"/><rect x="17.4" y="5" width="2.6" height="14" rx="1.2" fill="currentColor"/></symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></symbol>
+      <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+      <symbol id="i-repeat-one" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4" stroke-width="2.4"/></symbol>
+      <symbol id="i-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a10 10 0 0 1 0 13"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z" fill="currentColor" stroke="none"/><path d="m16 9 6 6"/><path d="m22 9-6 6"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" fill="currentColor"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="M21 21l-4.6-4.6"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 2.5l9 7V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V13h6v9"/></symbol>
+      <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3 6.3-2.1Z"/></symbol>
+      <symbol id="i-disc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3.2 3.2 0 0 0-3.2 3.2v6.6a3.2 3.2 0 0 0 6.4 0V5.2A3.2 3.2 0 0 0 12 2Z"/><path d="M19 11.5v.7a7 7 0 0 1-14 0v-.7"/><path d="M12 19.2V22"/></symbol>
+      <symbol id="i-radio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M4.6 4.6a10.5 10.5 0 0 0 0 14.8"/><path d="M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.6 3.1 6.2 6.9 1-5 4.9 1.2 6.8-6.2-3.2-6.2 3.2 1.2-6.8-5-4.9 6.9-1L12 2.6Z" fill="currentColor"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><path d="M3.8 6h.01M3.8 12h.01M3.8 18h.01" stroke-width="2.6"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="shell" id="shell">
+    <div class="body">
+      <!-- ======================= SIDEBAR ======================= -->
+      <aside class="sidebar">
+        <div class="logo">
+          <span class="logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15"><path d="M9 17.5V5.2l9-1.8v11.3" stroke="#06210f" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="6.6" cy="17.5" r="2.6" fill="#06210f"/><circle cx="15.6" cy="14.7" r="2.6" fill="#06210f"/></svg>
+          </span>
+          <span class="logo-word">Sonora</span>
+        </div>
+
+        <label class="search">
+          <svg class="ic"><use href="#i-search"/></svg>
+          <input id="filterInput" type="search" placeholder="Search in rotation…" autocomplete="off" />
+        </label>
+
+        <nav class="nav" aria-label="Menu">
+          <p class="nav-title">Menu</p>
+          <a class="nav-item active" href="#" data-stub><svg class="ic"><use href="#i-home"/></svg><span>Home</span></a>
+          <a class="nav-item" href="#" data-stub><svg class="ic"><use href="#i-compass"/></svg><span>Discover</span></a>
+          <a class="nav-item" href="#" data-stub><svg class="ic"><use href="#i-mic"/></svg><span>Artists</span></a>
+          <a class="nav-item" href="#" data-stub><svg class="ic"><use href="#i-radio"/></svg><span>Radio</span></a>
+        </nav>
+
+        <nav class="nav" aria-label="Library">
+          <p class="nav-title">Library</p>
+          <a class="nav-item" href="#" data-stub><svg class="ic"><use href="#i-star"/></svg><span>Liked Songs</span></a>
+          <a class="nav-item" href="#" data-stub><svg class="ic"><use href="#i-disc"/></svg><span>Albums</span></a>
+          <a class="nav-item" href="#" data-stub><svg class="ic"><use href="#i-download"/></svg><span>Downloads</span></a>
+          <a class="nav-item" href="#" data-stub><svg class="ic"><use href="#i-list"/></svg><span>Playlists</span></a>
+        </nav>
+
+        <div class="sidebar-foot">
+          <span class="dot-live"></span> local session · v1.0
+        </div>
+      </aside>
+
+      <!-- ======================= MAIN ======================= -->
+      <main class="main">
+        <section class="hero panel">
+          <div class="hero-copy">
+            <p class="eyebrow">Paste · Extract · Play</p>
+            <h1>Your links,<br /><em>your soundtrack.</em></h1>
+            <p class="sub">Drop a <strong>TikTok</strong>, <strong>Instagram</strong>, <strong>YouTube</strong>, <strong>X</strong> or <strong>SoundCloud</strong> link — Sonora pulls the audio and plays it right here.</p>
+          </div>
+
+          <form class="url-form" id="urlForm" autocomplete="off">
+            <span class="url-ic" aria-hidden="true"><svg class="ic"><use href="#i-link"/></svg></span>
+            <input id="urlInput" type="text" inputmode="url" placeholder="https://www.tiktok.com/@user/video/…" aria-label="Paste a link" />
+            <button type="submit" id="extractBtn">
+              <svg class="ic btn-play-ic"><use href="#i-play"/></svg>
+              <span class="btn-label">Play</span>
+            </button>
+          </form>
+
+          <div class="chips" id="chips">
+            <button type="button" class="chip" data-ph="https://www.tiktok.com/@creator/video/1234567890…">TikTok</button>
+            <button type="button" class="chip" data-ph="https://www.instagram.com/reel/AbC123…">Instagram</button>
+            <button type="button" class="chip" data-ph="https://www.youtube.com/watch?v=dQw4w9WgXcQ…">YouTube</button>
+            <button type="button" class="chip" data-ph="https://x.com/user/status/1234567890…">X</button>
+            <button type="button" class="chip" data-ph="https://soundcloud.com/artist/track">SoundCloud</button>
+            <span class="chip chip-muted">+1,000 sites</span>
+          </div>
+
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="tracklist panel">
+          <header class="section-head">
+            <h2>In rotation</h2>
+            <span class="count" id="countLabel">4 tracks</span>
+          </header>
+          <div class="col-head" aria-hidden="true">
+            <span class="c-idx">#</span><span class="c-title">Title</span><span class="c-src">Source</span><span class="c-time"><svg class="ic ic-sm"><use href="#i-list"/></svg></span><span class="c-act"></span>
+          </div>
+          <div class="rows" id="rows"></div>
+        </section>
+      </main>
+
+      <!-- ======================= RIGHT PANEL ======================= -->
+      <aside class="rightbar">
+        <div class="profile">
+          <span class="avatar" aria-hidden="true">♪</span>
+          <div class="profile-meta">
+            <b>You</b>
+            <small>Local session</small>
+          </div>
+        </div>
+
+        <div class="queue-head">
+          <h3>Up next</h3>
+          <button class="ghost-btn" id="clearBtn" type="button" title="Remove extracted tracks">Clear</button>
+        </div>
+        <div class="queue" id="queue"></div>
+
+        <div class="sources">
+          <p class="nav-title">Works with</p>
+          <div class="src-tags">
+            <span class="src-tag tiktok">TikTok</span>
+            <span class="src-tag instagram">Instagram</span>
+            <span class="src-tag youtube">YouTube</span>
+            <span class="src-tag x">X</span>
+            <span class="src-tag soundcloud">SoundCloud</span>
+            <span class="src-tag">Facebook</span>
+            <span class="src-tag">Vimeo</span>
+            <span class="src-tag">Reddit</span>
+            <span class="src-tag">+1,000 more</span>
+          </div>
+          <p class="hint">Some Instagram posts need a <code>cookies.txt</code> next to the server — see README.</p>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ======================= PLAYER BAR ======================= -->
+    <footer class="player">
+      <div class="now">
+        <div class="now-cover" id="nowCover">
+          <img id="nowCoverImg" alt="" />
+          <span class="cover-fallback" aria-hidden="true">♪</span>
+        </div>
+        <div class="now-meta">
+          <b id="nowTitle">Midnight Drive</b>
+          <small id="nowArtist">Sonora Sessions</small>
+        </div>
+        <button class="icon-btn heart-btn" id="likeBtn" type="button" aria-label="Like">
+          <svg class="ic"><use href="#i-heart"/></svg>
+        </button>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl-btns">
+          <button class="icon-btn" id="shuffleBtn" type="button" aria-label="Shuffle" title="Shuffle"><svg class="ic"><use href="#i-shuffle"/></svg></button>
+          <button class="icon-btn" id="prevBtn" type="button" aria-label="Previous"><svg class="ic ic-lg"><use href="#i-prev"/></svg></button>
+          <button class="play-btn" id="playBtn" type="button" aria-label="Play">
+            <svg class="ic ic-xl" id="playIcon"><use href="#i-play"/></svg>
+            <svg class="ic ic-xl" id="pauseIcon" hidden><use href="#i-pause"/></svg>
+          </button>
+          <button class="icon-btn" id="nextBtn" type="button" aria-label="Next"><svg class="ic ic-lg"><use href="#i-next"/></svg></button>
+          <button class="icon-btn" id="repeatBtn" type="button" aria-label="Repeat" title="Repeat"><svg class="ic"><use href="#i-repeat"/></svg></button>
+        </div>
+        <div class="progress-row">
+          <span class="time" id="curTime">0:00</span>
+          <input class="slider progress" id="progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
+          <span class="time" id="durTime">0:00</span>
+        </div>
+      </div>
+
+      <div class="extra">
+        <div class="eq" id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="Mute"><svg class="ic" id="volIcon"><use href="#i-vol"/></svg></button>
+        <input class="slider vol" id="volume" type="range" min="0" max="100" value="80" aria-label="Volume" />
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <audio id="audio" preload="metadata"></audio>
+  <script src="/static/app.js"></script>
+</body>
+</html>
