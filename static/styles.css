@@ -1000,6 +1000,7 @@ body.focus-mode .shell {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   visibility: hidden;
+  z-index: 0;      /* below the veil, which sits at 75 */
 }
 body.focus-mode .stage {
   visibility: visible;
@@ -1008,8 +1009,10 @@ body.focus-mode .stage {
   top: 50%;
   transform: translate(-50%, -50%);
   width: min(760px, calc(100vw - 40px));
-  max-height: min(80vh, 620px);
-  z-index: 80;
+  max-height: min(86vh, 660px);
+  /* the card is reparented to <body> in focus mode, so this z-index is compared
+     directly against the veil's 75 instead of being trapped inside .shell */
+  z-index: 88;
   box-shadow: 0 50px 140px -40px rgba(0, 0, 0, 0.7), var(--rim-light);
   animation: focus-in 440ms var(--ease-out) both;
 }
@@ -1219,7 +1222,7 @@ body.playing .player {
   transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
   max-width: min(560px, 86vw);
   text-align: center;
-  z-index: 90;   /* above the focus veil */
+  z-index: 95;   /* above the focus veil (75) and the focused card (88) */
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.err { border-color: rgba(255, 107, 107, 0.4); color: #ffb3b3; }
