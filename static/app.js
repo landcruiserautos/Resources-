@@ -347,38 +347,54 @@ els.repeatBtn.addEventListener("click", cycleRepeat);
 els.likeBtn.addEventListener("click", toggleLike);
 
 // progress / seek
+// `change` is what a finished drag AND a keyboard arrow press both fire, so the
+// commit must not depend on a pointerdown flag — that flag is only there to stop
+// timeupdate from yanking the thumb back while a finger is down.
+const seekTo = (input) => {
+  state.seeking = false;
+  const dur = Number(audio.duration) || 0;
+  if (dur > 0) audio.currentTime = (Number(input.value) / 1000) * dur;
+};
 els.progress.addEventListener("pointerdown", () => (state.seeking = true));
 els.progress.addEventListener("input", () => {
+  state.seeking = true;
   const pct = els.progress.value / 10;
   els.progress.style.setProperty("--p", `${pct}%`);
-  const dur = audio.duration || 0;
-  els.curTime.textContent = fmt((pct / 100) * dur);
+  const dur = Number(audio.duration) || 0;
+  if (dur > 0) els.curTime.textContent = fmt((pct / 100) * dur);
 });
-const commitSeek = () => {
-  if (!state.seeking) return;
-  state.seeking = false;
-  const dur = audio.duration;
-  if (dur) audio.currentTime = (els.progress.value / 1000) * dur;
-};
-els.progress.addEventListener("change", commitSeek);
-window.addEventListener("pointerup", commitSeek);
+els.progress.addEventListener("change", () => seekTo(els.progress));
+// a cancelled or off-window drag must not freeze the progress bar forever
+window.addEventListener("pointerup", () => { state.seeking = false; });
+window.addEventListener("pointercancel", () => { state.seeking = false; });
+window.addEventListener("blur", () => { state.seeking = false; });
 
 // volume
-function applyVolume() {
-  audio.volume = els.volume.value / 100;
-  audio.muted = audio.volume === 0;
-  els.volume.style.setProperty("--p", `${els.volume.value}%`);
-  if (els.stageVolume.value !== els.volume.value) els.stageVolume.value = els.volume.value;
-  els.stageVolume.style.setProperty("--p", `${audio.muted ? 0 : els.volume.value}%`);
-  const icon = audio.muted ? "#i-mute" : "#i-vol";
+function paintVolume() {
+  const pct = audio.muted ? 0 : Math.round((audio.volume || 0) * 100);
+  els.volume.style.setProperty("--p", `${pct}%`);
+  els.stageVolume.style.setProperty("--p", `${pct}%`);
+  const icon = audio.muted || audio.volume === 0 ? "#i-mute" : "#i-vol";
   els.volIcon.querySelector("use").setAttribute("href", icon);
   els.stageVolIcon.querySelector("use").setAttribute("href", icon);
+}
+function applyVolume() {
+  const v = Number(els.volume.value) / 100;
+  audio.volume = v;
+  audio.muted = v === 0;
+  if (els.stageVolume.value !== els.volume.value) els.stageVolume.value = els.volume.value;
+  paintVolume();
 }
 els.volume.addEventListener("input", applyVolume);
 els.muteBtn.addEventListener("click", () => {
   audio.muted = !audio.muted;
-  els.volIcon.querySelector("use").setAttribute("href", audio.muted ? "#i-mute" : "#i-vol");
-  els.volume.style.setProperty("--p", `${audio.muted ? 0 : els.volume.value}%`);
+  // unmuting while the slider sits at 0 would stay silent — restore an audible level
+  if (!audio.muted && audio.volume === 0) {
+    audio.volume = 0.6;
+    els.volume.value = 60;
+    els.stageVolume.value = 60;
+  }
+  paintVolume();
 });
 
 // audio element events
@@ -655,15 +671,14 @@ els.stageNext.addEventListener("click", () => nextTrack());
 // the stage seek mirrors the transport slider, so both stay in sync
 els.stageProgress.addEventListener("pointerdown", () => (state.seeking = true));
 els.stageProgress.addEventListener("input", () => {
+  state.seeking = true;
   els.progress.value = els.stageProgress.value;
   els.progress.dispatchEvent(new Event("input"));
   els.stageProgress.style.setProperty("--p", `${els.stageProgress.value / 10}%`);
 });
 els.stageProgress.addEventListener("change", () => {
-  if (!state.seeking) return;
-  state.seeking = false;
-  const dur = audio.duration;
-  if (dur) audio.currentTime = (els.stageProgress.value / 1000) * dur;
+  els.progress.value = els.stageProgress.value;
+  seekTo(els.stageProgress);
 });
 els.stageVolume.addEventListener("input", () => {
   els.volume.value = els.stageVolume.value;

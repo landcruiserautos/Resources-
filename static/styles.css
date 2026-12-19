@@ -895,6 +895,30 @@ button.src-pill { font-family: inherit; cursor: pointer; }
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+/* the whole waveform is the slider, and it drags on touch without scrolling */
+.stage-seek { touch-action: none; }
+.stage-seek::-webkit-slider-runnable-track { background: transparent; height: 100%; }
+.stage-seek::-moz-range-track { background: transparent; }
+.stage-seek::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 4px; height: clamp(20px, 5vh, 34px);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.stage-seek::-moz-range-thumb {
+  width: 4px; height: 22px; border: none; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.stage-wave:hover .stage-seek::-webkit-slider-thumb,
+.stage-wave:focus-within .stage-seek::-webkit-slider-thumb,
+.stage-seek:active::-webkit-slider-thumb { opacity: 1; }
+.stage-wave:hover .stage-seek::-moz-range-thumb,
+.stage-wave:focus-within .stage-seek::-moz-range-thumb { opacity: 1; }
 .stage-range { height: 20px; }
 
 .stage-transport { display: flex; align-items: center; gap: 14px; margin-top: 2px; }
@@ -1231,8 +1255,15 @@ body.playing .play-btn { animation: breathe 2.6s var(--ease-io) infinite; }
   transition: opacity var(--dur-fast) var(--ease-out), box-shadow var(--dur-base);
   box-shadow: 0 2px 8px rgba(0,0,0,.5);
 }
-.slider:hover::-webkit-slider-thumb, .slider:focus::-webkit-slider-thumb { opacity: 1; transform: scale(1.15); }
-.slider:hover::-moz-range-thumb, .slider:focus::-moz-range-thumb { opacity: 1; }
+.slider:hover::-webkit-slider-thumb, .slider:focus::-webkit-slider-thumb, .slider:active::-webkit-slider-thumb { opacity: 1; transform: scale(1.15); }
+.slider:hover::-moz-range-thumb, .slider:focus::-moz-range-thumb, .slider:active::-moz-range-thumb { opacity: 1; }
+.slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 999px; }
+@media (pointer: coarse) {
+  .slider { height: 30px; }
+  .slider::-webkit-slider-thumb { width: 17px; height: 17px; margin-top: -6px; }
+  .slider::-moz-range-thumb { width: 17px; height: 17px; }
+  .stage-range { height: 26px; }
+}
 [data-theme="light"] .slider::-webkit-slider-thumb { box-shadow: 0 1px 5px rgba(16, 19, 26, 0.35), 0 0 0 1px rgba(16, 19, 26, 0.16); }
 [data-theme="light"] .slider::-moz-range-thumb { box-shadow: 0 1px 5px rgba(16, 19, 26, 0.35), 0 0 0 1px rgba(16, 19, 26, 0.16); }
 body.playing .progress::-webkit-slider-thumb { opacity: 1; box-shadow: 0 2px 8px rgba(0,0,0,.5), 0 0 10px rgba(30,215,96,.8); }
