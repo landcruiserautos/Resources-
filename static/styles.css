@@ -999,6 +999,36 @@ body.analyser-on .q-eq i {
   transition: height 90ms linear;
 }
 
+/* ---------------- collapsible sidebar ---------------- */
+.side-toggle { margin-left: auto; width: 30px; height: 30px; color: var(--muted); }
+.side-toggle:hover { color: var(--text); }
+.side-toggle svg { transition: transform var(--dur-base) var(--ease-out); }
+html.side-collapsed .side-toggle svg { transform: rotate(180deg); }
+
+html.side-collapsed .sidebar { padding: 18px 8px 14px; align-items: center; }
+html.side-collapsed .logo { padding: 2px 0 12px; justify-content: center; }
+html.side-collapsed .logo-word,
+html.side-collapsed .search,
+html.side-collapsed .nav-title,
+html.side-collapsed .nav-item span:not(.src-chip) { display: none; }
+html.side-collapsed .nav-item { justify-content: center; padding: 11px; }
+html.side-collapsed .nav { overflow: visible; }
+
+/* the collapsed rail keeps the other columns exactly as wide as before */
+@media (min-width: 1181px) {
+  html.side-collapsed .body { grid-template-columns: 68px minmax(0, 1fr) 268px; }
+}
+@media (min-width: 981px) and (max-width: 1180px) {
+  html.side-collapsed .body { grid-template-columns: 68px minmax(0, 1fr) 240px; }
+}
+@media (max-width: 980px) {
+  html.side-collapsed .body { grid-template-columns: 68px minmax(0, 1fr); }
+}
+/* below 860px the rail is icon-only anyway, so the toggle has nothing to do */
+@media (max-width: 860px) {
+  .side-toggle { display: none; }
+}
+
 /* ---------------- focus mode: only the player ---------------- */
 .focus-veil {
   position: fixed;

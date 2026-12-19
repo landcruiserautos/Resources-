@@ -355,6 +355,29 @@ check("aria-label describes the action", themeBtn.getAttribute("aria-label") ===
 themeBtn.click();
 check("toggles back to light", document.documentElement.dataset.theme === "light");
 
+console.log("sidebar collapse");
+const sideToggle = document.getElementById("sideToggle");
+const rootEl = document.documentElement;
+check("sidebar starts expanded",
+  !rootEl.classList.contains("side-collapsed") && sideToggle.getAttribute("aria-pressed") === "false");
+check("toggle explains what it does",
+  sideToggle.getAttribute("aria-label") === "Collapse sidebar", sideToggle.getAttribute("aria-label"));
+sideToggle.click();
+check("toggle collapses the sidebar", rootEl.classList.contains("side-collapsed"));
+check("toggle reports the state and offers the way back",
+  sideToggle.getAttribute("aria-pressed") === "true" && sideToggle.getAttribute("aria-label") === "Expand sidebar",
+  sideToggle.getAttribute("aria-label"));
+check("the choice is remembered", dom.window.localStorage.getItem("sonora-side") === "collapsed",
+  String(dom.window.localStorage.getItem("sonora-side")));
+check("source buttons stay reachable while collapsed",
+  document.querySelectorAll(".nav-item[data-source]").length === 6,
+  `${document.querySelectorAll(".nav-item[data-source]").length}`);
+check("focus and theme stay reachable while collapsed",
+  !!document.getElementById("focusBtn") && !!document.getElementById("themeBtn"));
+sideToggle.click();
+check("toggle expands it again",
+  !rootEl.classList.contains("side-collapsed") && dom.window.localStorage.getItem("sonora-side") === "open");
+
 console.log("source filter");
 const ytBtn = document.querySelector('.nav-item[data-source="youtube"]');
 const scBtn = document.querySelector('.nav-item[data-source="soundcloud"]');

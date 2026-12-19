@@ -49,6 +49,7 @@ const els = {
   stageAmbient: $("#stageAmbient"), stageWave: $("#stageWave"),
   sleepBtn: $("#sleepBtn"), sleepLabel: $("#sleepLabel"),
   focusBtn: $("#focusBtn"), focusLabel: $("#focusLabel"), stageExpand: $("#stageExpand"),
+  sideToggle: $("#sideToggle"),
   stageWaveBars: $("#stageWaveBars"), stageWaveFill: $("#stageWaveFill"),
   themeBtn: $("#themeBtn"), themeLabel: $("#themeLabel"),
   themeIconSun: $("#themeIconSun"), themeIconMoon: $("#themeIconMoon"),
@@ -619,6 +620,23 @@ function syncTransportUI() {
 
 let stageHome = null; // where the card lives inside the app shell
 
+// ---------------------------------------------------------------- sidebar width
+const SIDE_KEY = "sonora-side";
+
+function applySidebar(collapsed) {
+  document.documentElement.classList.toggle("side-collapsed", collapsed);
+  els.sideToggle.setAttribute("aria-pressed", collapsed ? "true" : "false");
+  const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  els.sideToggle.setAttribute("aria-label", label);
+  els.sideToggle.title = label;
+  try { localStorage.setItem(SIDE_KEY, collapsed ? "collapsed" : "open"); } catch { /* private mode */ }
+}
+
+els.sideToggle.addEventListener("click", () => {
+  buzz(8);
+  applySidebar(!document.documentElement.classList.contains("side-collapsed"));
+});
+
 function setFocus(on) {
   if (on) setStage(true);
   // lift the card out of the app shell so no ancestor can clip, stack or hide it
@@ -974,6 +992,7 @@ window.addEventListener("keydown", (e) => {
 // ---------------------------------------------------------------- init
 function init() {
   state.tracks = loadExtracted();
+  applySidebar(document.documentElement.classList.contains("side-collapsed"));
   syncPrimary();
   applyVolume();
   updatePlayUI(false);

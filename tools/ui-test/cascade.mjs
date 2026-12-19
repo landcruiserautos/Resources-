@@ -106,7 +106,17 @@ const heroIdle900 = get(hero, "margin-top", 900);
 document.body.classList.add("stage-open");
 const stagePlaying1280 = get(stage, "margin-top", 1280);
 
+// collapsed sidebar geometry (class-driven, so it applies at any width)
+const rootEl = document.documentElement;
+rootEl.classList.add("side-collapsed");
+const bodyEl = document.querySelector(".body");
+const navLabel = document.querySelector('.nav-item[data-source="all"] span:not(.src-chip)');
+
 const cases = [
+  ["collapsed sidebar is a 68px rail", at(bodyEl, "grid-template-columns", 1280).value.startsWith("68px"), true],
+  ["collapsed rail keeps the wide queue column", at(bodyEl, "grid-template-columns", 1280).value.includes("268px"), true],
+  ["collapsed sidebar ≤980 keeps two columns", at(bodyEl, "grid-template-columns", 900).value, "68px minmax(0, 1fr)"],
+  ["collapsed labels are hidden", at(navLabel, "display", 1280).value, "none"],
   ["tracklist hidden ≥981px (rail lists the queue)", get(table, "display", 1280), "none"],
   ["tracklist kept ≤980px (rail is hidden there)", get(table, "display", 900), "flex"],
   ["rail hidden ≤980px", get(rail, "display", 900), "none"],
@@ -115,6 +125,7 @@ const cases = [
   ["idle hero is not centred on small screens", heroIdle900 === "auto", false],
   ["playing stage is centred on desktop", stagePlaying1280, "auto"],
 ];
+rootEl.classList.remove("side-collapsed");
 console.log("\nresponsive panels");
 const layout = [];
 for (const [name, got, want] of cases) {
