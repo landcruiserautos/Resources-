@@ -177,14 +177,17 @@ function renderRows() {
 }
 
 function renderQueue() {
-  if (!state.tracks.length) {
-    els.queue.innerHTML = `<p style="color:var(--muted-2);font-size:12.5px;padding:8px 6px">Queue is empty.</p>`;
+  const list = visibleTracks();
+  if (!list.length) {
+    const filtered = state.sourceFilter !== "all" || state.filter.trim();
+    els.queue.innerHTML = `<p style="color:var(--muted-2);font-size:12.5px;padding:8px 6px">${
+      filtered ? "No tracks match this filter." : "Queue is empty."}</p>`;
     return;
   }
-  els.queue.innerHTML = state.tracks.map((t, i) => {
+  els.queue.innerHTML = list.map(({ t, i }, visIdx) => {
     const active = i === state.index;
     return `
-    <div class="q-item ${active ? "active" : ""}" data-i="${i}" style="--i:${i}">
+    <div class="q-item ${active ? "active" : ""}" data-i="${i}" style="--i:${visIdx}">
       ${coverFor(t, "q-cover")}
       <span class="q-meta">
         <span class="q-title">${esc(t.title)}</span>
@@ -461,6 +464,7 @@ els.clearBtn.addEventListener("click", () => {
 els.filterInput.addEventListener("input", () => {
   state.filter = els.filterInput.value;
   renderRows();
+  renderQueue();
 });
 
 // ---------------------------------------------------------------- events: extraction
@@ -900,6 +904,7 @@ document.querySelectorAll(".nav-item[data-source]").forEach((btn) => {
     btn.classList.add("active");
     state.sourceFilter = btn.dataset.source;
     renderRows();
+    renderQueue();
   });
 });
 

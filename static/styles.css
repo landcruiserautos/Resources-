@@ -1060,6 +1060,16 @@ body.focus-mode .stage-transport { gap: clamp(14px, 2.2vh, 26px); }
   body.focus-mode .stage-art { width: clamp(200px, 34vh, 320px); }
 }
 
+/* desktop: the rail's "Up next" already lists the queue, so the duplicate
+   table in the main column goes away — and whatever is left centres itself
+   instead of hugging the top of a half-empty column. Below 980px the rail is
+   hidden, so the table stays as the only way to pick a track. */
+@media (min-width: 981px) {
+  .tracklist { display: none; }
+  body:not(.stage-open) .hero { margin-top: auto; margin-bottom: auto; }
+  body.stage-open .stage { margin-top: auto; margin-bottom: auto; }
+}
+
 /* the in-layout card must not stretch its waveform across a 1400px column */
 @media (min-width: 1200px) {
   .stage-inner { max-width: 1020px; margin-inline: auto; }
