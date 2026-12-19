@@ -129,6 +129,56 @@ check("seek input sits on the waveform", !!document.querySelector("#stageWave #s
 check("bar heights are set", (waveBars[0].getAttribute("style") || "").includes("height"), waveBars[0].getAttribute("style"));
 check("analyser is skipped cleanly without Web Audio", !document.body.classList.contains("analyser-on"));
 
+console.log("swipe gestures + sleep timer");
+function swipe(el, from, to) {
+  const mk = (type, x, y) => {
+    const Ev = dom.window.PointerEvent || dom.window.MouseEvent;
+    el.dispatchEvent(new Ev(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1 }));
+  };
+  mk("pointerdown", from[0], from[1]);
+  mk("pointerup", to[0], to[1]);
+}
+const beforeSwipe = document.getElementById("stageTitle").textContent;
+swipe(stageEl, [300, 200], [180, 205]);
+const afterSwipe = document.getElementById("stageTitle").textContent;
+check("swipe left skips to another track", afterSwipe !== beforeSwipe, `${beforeSwipe} -> ${afterSwipe}`);
+check("swipe left keeps the stage open", document.body.classList.contains("stage-open"));
+swipe(stageEl, [200, 260], [205, 140]);
+check("swipe up puts the stage away", !document.body.classList.contains("stage-open"));
+swipe(document.querySelector(".player"), [200, 300], [205, 180]);
+check("swipe up on the bar brings the stage back", document.body.classList.contains("stage-open"));
+
+const sleepBtn = document.getElementById("sleepBtn");
+const sleepLabel = document.getElementById("sleepLabel");
+check("sleep timer starts off", sleepLabel.textContent === "Sleep", sleepLabel.textContent);
+sleepBtn.click();
+check("first tap arms 15 minutes", sleepLabel.textContent === "15m" && sleepBtn.classList.contains("on"), sleepLabel.textContent);
+sleepBtn.click();
+check("second tap arms 30 minutes", sleepLabel.textContent === "30m", sleepLabel.textContent);
+sleepBtn.click();
+sleepBtn.click();
+check("cycling past 60 turns the timer off", sleepLabel.textContent === "Sleep" && !sleepBtn.classList.contains("on"), sleepLabel.textContent);
+
+console.log("focus mode (only the player)");
+const focusBtn = document.getElementById("focusBtn");
+const stageExpand = document.getElementById("stageExpand");
+focusBtn.click();
+check("sidebar toggle enters focus", document.body.classList.contains("focus-mode"));
+check("focus mode opens the card", document.body.classList.contains("stage-open"));
+check("toggle reports pressed state", focusBtn.getAttribute("aria-pressed") === "true");
+check("toggle label flips", document.getElementById("focusLabel").textContent === "Exit focus", document.getElementById("focusLabel").textContent);
+check("expand icon hides while focused", stageExpand.hasAttribute("hidden"));
+document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+check("Esc leaves focus mode", !document.body.classList.contains("focus-mode"));
+check("the card stays open after leaving focus", document.body.classList.contains("stage-open"));
+check("toggle label returns", document.getElementById("focusLabel").textContent === "Focus mode");
+stageExpand.click();
+check("the card's expand icon re-enters focus", document.body.classList.contains("focus-mode"));
+document.getElementById("stageClose").click();
+check("the card's close button exits focus first", !document.body.classList.contains("focus-mode") && document.body.classList.contains("stage-open"));
+document.getElementById("stageClose").click();
+check("a second close puts the card away", !document.body.classList.contains("stage-open"));
+
 console.log("stage transport mirrors the bottom bar");
 const stageShuffle = document.getElementById("stageShuffle");
 const barShuffle = document.getElementById("shuffleBtn");

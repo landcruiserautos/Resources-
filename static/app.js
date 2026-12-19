@@ -23,6 +23,7 @@ const state = {
   seeking: false,
   filter: "",
   sourceFilter: "all",
+  sleepMinutes: 0,
 };
 
 // ---------------------------------------------------------------- helpers
@@ -53,6 +54,8 @@ const els = {
   stageVolume: $("#stageVolume"), stageMute: $("#stageMute"), stageVolIcon: $("#stageVolIcon"),
   stageShuffle: $("#stageShuffle"), stageRepeat: $("#stageRepeat"), stageLike: $("#stageLike"),
   stageAmbient: $("#stageAmbient"), stageWave: $("#stageWave"),
+  sleepBtn: $("#sleepBtn"), sleepLabel: $("#sleepLabel"),
+  focusBtn: $("#focusBtn"), focusLabel: $("#focusLabel"), stageExpand: $("#stageExpand"),
   stageWaveBars: $("#stageWaveBars"), stageWaveFill: $("#stageWaveFill"),
   themeBtn: $("#themeBtn"), themeLabel: $("#themeLabel"),
   themeIconSun: $("#themeIconSun"), themeIconMoon: $("#themeIconMoon"),
@@ -563,7 +566,19 @@ function syncTransportUI() {
   els.stageLike.classList.toggle("liked", liked);
 }
 
+function setFocus(on) {
+  if (on) setStage(true);
+  document.body.classList.toggle("focus-mode", on);
+  els.focusBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  els.focusLabel.textContent = on ? "Exit focus" : "Focus mode";
+  els.stageExpand.toggleAttribute("hidden", on);
+  els.stageClose.setAttribute("aria-label", on ? "Exit focus mode" : "Back to the paste form");
+  els.stageClose.title = on ? "Exit focus" : "Back to paste";
+}
+
 function setStage(open) {
+  // leaving the stage always leaves focus mode with it
+  if (!open && document.body.classList.contains("focus-mode")) setFocus(false);
   document.body.classList.toggle("stage-open", open);
   els.stage.toggleAttribute("hidden", !open);
   // the bottom bar is invisible while the stage owns the transport — keep it
@@ -572,7 +587,15 @@ function setStage(open) {
   if (open) syncStage();
 }
 
-els.stageClose.addEventListener("click", () => setStage(false));
+els.stageClose.addEventListener("click", () => {
+  if (document.body.classList.contains("focus-mode")) setFocus(false);
+  else setStage(false);
+});
+els.stageExpand.addEventListener("click", () => { buzz(8); setFocus(true); });
+els.focusBtn.addEventListener("click", () => {
+  buzz(8);
+  setFocus(!document.body.classList.contains("focus-mode"));
+});
 els.stagePlay.addEventListener("click", () => togglePlay());
 els.stageShuffle.addEventListener("click", () => toggleShuffle());
 els.stageRepeat.addEventListener("click", () => cycleRepeat());
@@ -600,7 +623,9 @@ els.stageVolume.addEventListener("input", () => {
 els.stageMute.addEventListener("click", () => els.muteBtn.click());
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && document.body.classList.contains("stage-open")) setStage(false);
+  if (e.key !== "Escape") return;
+  if (document.body.classList.contains("focus-mode")) setFocus(false);
+  else if (document.body.classList.contains("stage-open")) setStage(false);
 });
 
 // ---------------------------------------------------------------- audio-reactive stage
@@ -754,6 +779,79 @@ if ("mediaSession" in navigator) {
     try { navigator.mediaSession.setActionHandler(action, fn); } catch { /* unsupported action */ }
   }
 }
+
+// ---------------------------------------------------------------- gestures
+// Swipe left/right on the stage to skip, swipe up to put it away, swipe up on
+// the bottom bar to bring it back. Tap targets (sliders, links) are ignored so
+// seeking never gets mistaken for a skip.
+let swipeStart = null;
+
+function attachSwipe(el, handlers) {
+  if (!el) return;
+  el.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("input, .slider, .stage-wave, a")) return;
+    swipeStart = { x: e.clientX, y: e.clientY, at: Date.now() };
+  });
+  el.addEventListener("pointerup", (e) => {
+    if (!swipeStart) return;
+    const dx = e.clientX - swipeStart.x;
+    const dy = e.clientY - swipeStart.y;
+    const dt = Date.now() - swipeStart.at;
+    swipeStart = null;
+    if (dt > 900) return;
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (ax > 60 && ax > ay * 1.4) handlers.horizontal?.(dx < 0 ? 1 : -1);
+    else if (ay > 70 && ay > ax * 1.4) handlers.vertical?.(dy < 0 ? -1 : 1);
+  });
+  el.addEventListener("pointercancel", () => { swipeStart = null; });
+}
+
+attachSwipe(els.stage, {
+  horizontal: (dir) => { buzz(6); if (dir > 0) nextTrack(); else prevTrack(); },
+  vertical: (dir) => { if (dir < 0) { buzz(6); setStage(false); } },
+});
+attachSwipe(els.player, {
+  vertical: (dir) => { if (dir < 0) { buzz(6); setStage(true); } },
+});
+
+// ---------------------------------------------------------------- sleep timer
+const SLEEP_STEPS = [0, 15, 30, 60];
+let sleepTimeout = null, sleepTicker = null, sleepEndsAt = 0;
+
+function paintSleep() {
+  const mins = state.sleepMinutes;
+  els.sleepBtn.classList.toggle("on", mins > 0);
+  if (!mins) { els.sleepLabel.textContent = "Sleep"; return; }
+  const left = Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000));
+  els.sleepLabel.textContent = `${left}m`;
+}
+
+function setSleep(minutes) {
+  clearTimeout(sleepTimeout);
+  clearInterval(sleepTicker);
+  sleepTimeout = sleepTicker = null;
+  state.sleepMinutes = minutes;
+  if (minutes > 0) {
+    sleepEndsAt = Date.now() + minutes * 60000;
+    sleepTicker = setInterval(paintSleep, 20000);
+    sleepTimeout = setTimeout(() => {
+      audio.pause();
+      setSleep(0);
+      toast("Sleep timer ended — playback paused");
+    }, minutes * 60000);
+  }
+  paintSleep();
+}
+
+els.sleepBtn.addEventListener("click", () => {
+  buzz(8);
+  const next = SLEEP_STEPS[(SLEEP_STEPS.indexOf(state.sleepMinutes) + 1) % SLEEP_STEPS.length];
+  setSleep(next);
+  if (next) toast(`Sleep timer: ${next} min`);
+});
+
+setSleep(0);
 
 // ---------------------------------------------------------------- theme
 const THEME_KEY = "sonora-theme";
