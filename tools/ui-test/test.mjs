@@ -1,0 +1,132 @@
+/**
+ * Regression test: the transport play button must actually toggle state.
+ *
+ * Reproduces the bug where `.hidden = x` was assigned to <svg> elements —
+ * `hidden` is an HTMLElement-only IDL property, so the attributes never
+ * changed and the button looked dead even while audio was playing.
+ *
+ * Run:  cd tools/ui-test && npm install && npm test
+ * (requires the Sonora server on http://localhost:8000)
+ */
+import { JSDOM, VirtualConsole } from "jsdom";
+
+const BASE = process.env.SONORA_URL || "http://localhost:8000";
+
+let failures = 0;
+function check(name, cond, extra = "") {
+  if (cond) console.log(`  ✓ ${name}`);
+  else { failures++; console.error(`  ✗ ${name}${extra ? ` — ${extra}` : ""}`); }
+}
+
+// ---- fetch the page, strip Google Fonts (offline sandbox) -------------------
+const html = (await (await fetch(`${BASE}/`)).text())
+  .replace(/<link[^>]*fonts\.(googleapis|gstatic)[^>]*>/g, "");
+
+const pageErrors = [];
+const vc = new VirtualConsole();
+vc.on("jsdomError", (e) => pageErrors.push(e.message));
+vc.on("error", (...a) => pageErrors.push(a.join(" ")));
+
+const dom = new JSDOM(html, {
+  url: `${BASE}/`,
+  runScripts: "dangerously",
+  resources: "usable",
+  pretendToBeVisual: true,
+  virtualConsole: vc,
+});
+
+await new Promise((resolve) => {
+  if (dom.window.document.readyState === "complete") resolve();
+  else dom.window.addEventListener("load", resolve);
+});
+
+const { document, Event } = dom.window;
+const audio = document.getElementById("audio");
+const playBtn = document.getElementById("playBtn");
+const playIcon = document.getElementById("playIcon");
+const pauseIcon = document.getElementById("pauseIcon");
+
+// jsdom has no real media engine: patch play/pause/load so our handlers run
+// exactly as a browser would drive them (events fire, promises resolve).
+dom.window.HTMLMediaElement.prototype.load = function () {};
+dom.window.HTMLMediaElement.prototype.play = function () {
+  this.dispatchEvent(new Event("play"));
+  return Promise.resolve();
+};
+dom.window.HTMLMediaElement.prototype.pause = function () {
+  this.dispatchEvent(new Event("pause"));
+};
+
+console.log("initial state");
+check("page loaded without errors", pageErrors.length === 0, pageErrors.join(" | "));
+check("play icon visible", !playIcon.hasAttribute("hidden"));
+check("pause icon hidden", pauseIcon.hasAttribute("hidden"));
+
+console.log("click ▶");
+playBtn.click();
+check("audio source set to demo track", (audio.getAttribute("src") || "").includes("midnight_drive.wav"), audio.getAttribute("src"));
+check("pause icon becomes visible", !pauseIcon.hasAttribute("hidden"));
+check("play icon becomes hidden", playIcon.hasAttribute("hidden"));
+check("aria-label switches to Pause", playBtn.getAttribute("aria-label") === "Pause");
+check("body loses .paused class", !document.body.classList.contains("paused"));
+
+console.log("pause event");
+audio.dispatchEvent(new Event("pause"));
+check("play icon returns", !playIcon.hasAttribute("hidden"));
+check("pause icon hides again", pauseIcon.hasAttribute("hidden"));
+check("aria-label back to Play", playBtn.getAttribute("aria-label") === "Play");
+
+console.log("play event again");
+audio.dispatchEvent(new Event("play"));
+check("toggles back to pause icon", !pauseIcon.hasAttribute("hidden"));
+
+console.log("row click plays the clicked track");
+const rows = document.querySelectorAll(".row");
+check("track list rendered", rows.length >= 4, `found ${rows.length}`);
+rows[2].click();
+check("row 3 becomes active", rows[2].classList.contains("active") || document.querySelectorAll(".row")[2].classList.contains("active"));
+
+console.log("now-playing artwork card");
+check("card shows the selected track", document.getElementById("cardTitle").textContent.includes("Neon Rain"), document.getElementById("cardTitle").textContent);
+check("card artwork loads that track's cover", (document.getElementById("cardCover").getAttribute("src") || "").includes("cover-3"), document.getElementById("cardCover").getAttribute("src"));
+check("card artist is filled", document.getElementById("cardArtist").textContent.length > 0);
+
+console.log("playing state");
+check("body gets .playing class", document.body.classList.contains("playing"));
+
+console.log("theme switch");
+const themeBtn = document.getElementById("themeBtn");
+check("light theme is the default", document.documentElement.dataset.theme === "light", document.documentElement.dataset.theme);
+check("theme button offers the dark theme", document.getElementById("themeLabel").textContent === "Dark mode", document.getElementById("themeLabel").textContent);
+check("moon glyph shown in light theme", !document.getElementById("themeIconMoon").hasAttribute("hidden") && document.getElementById("themeIconSun").hasAttribute("hidden"));
+themeBtn.click();
+check("switches to dark", document.documentElement.dataset.theme === "dark");
+check("sun glyph shown in dark theme", !document.getElementById("themeIconSun").hasAttribute("hidden") && document.getElementById("themeIconMoon").hasAttribute("hidden"));
+check("label flips to Light mode", document.getElementById("themeLabel").textContent === "Light mode");
+check("aria-label describes the action", themeBtn.getAttribute("aria-label") === "Switch to light theme", themeBtn.getAttribute("aria-label"));
+themeBtn.click();
+check("toggles back to light", document.documentElement.dataset.theme === "light");
+
+console.log("source filter");
+const ytBtn = document.querySelector('.nav-item[data-source="youtube"]');
+const demoBtn = document.querySelector('.nav-item[data-source="demo"]');
+const allBtn = document.querySelector('.nav-item[data-source="all"]');
+check("source nav rendered", !!ytBtn && !!demoBtn && !!allBtn);
+ytBtn.click();
+check("YouTube filter hides demo-only tracks", document.querySelectorAll(".row").length === 0, `${document.querySelectorAll(".row").length} rows`);
+check("clicked source becomes active", ytBtn.classList.contains("active") && !allBtn.classList.contains("active"));
+demoBtn.click();
+check("Demo filter restores the demo tracks", document.querySelectorAll(".row").length === 4, `${document.querySelectorAll(".row").length} rows`);
+allBtn.click();
+check("All clears the filter", document.querySelectorAll(".row").length === 4 && allBtn.classList.contains("active"));
+check("dead placeholder navs removed", document.querySelectorAll("[data-stub]").length === 0);
+check("document is branded Sonora", /Sonora$/.test(document.title), document.title);
+
+check("no page errors after interaction", pageErrors.length === 0, pageErrors.join(" | "));
+
+if (failures) {
+  console.error(`\n${failures} check(s) FAILED`);
+  process.exit(1);
+}
+console.log("\nAll checks passed ✅");
+dom.window.close();

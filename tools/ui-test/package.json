@@ -1,0 +1,12 @@
+{
+  "name": "sonora-ui-test",
+  "private": true,
+  "type": "module",
+  "description": "DOM-level regression tests for the Sonora player (jsdom)",
+  "scripts": {
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}

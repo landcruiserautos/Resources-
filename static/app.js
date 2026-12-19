@@ -22,6 +22,7 @@ const state = {
   liked: new Set(),
   seeking: false,
   filter: "",
+  sourceFilter: "all",
 };
 
 // ---------------------------------------------------------------- helpers
@@ -40,6 +41,10 @@ const els = {
   nowCoverImg: $("#nowCoverImg"), nowTitle: $("#nowTitle"), nowArtist: $("#nowArtist"),
   likeBtn: $("#likeBtn"), eq: $("#eq"), filterInput: $("#filterInput"),
   clearBtn: $("#clearBtn"),
+  cardCover: $("#cardCover"), cardTitle: $("#cardTitle"),
+  cardArtist: $("#cardArtist"), cardBar: $("#cardBar"),
+  themeBtn: $("#themeBtn"), themeLabel: $("#themeLabel"),
+  themeIconSun: $("#themeIconSun"), themeIconMoon: $("#themeIconMoon"),
 };
 
 function fmt(sec) {
@@ -101,12 +106,21 @@ function loadExtracted() {
 }
 
 // ---------------------------------------------------------------- rendering
+function sourceMatches(source, key) {
+  if (key === "all") return true;
+  const s = String(source || "").toLowerCase();
+  if (key === "x") return s === "x" || s.startsWith("twitter");
+  if (key === "demo") return s === "demo";
+  return s.includes(key);
+}
+
 function visibleTracks() {
   const f = state.filter.trim().toLowerCase();
-  if (!f) return state.tracks.map((t, i) => ({ t, i }));
   return state.tracks
     .map((t, i) => ({ t, i }))
+    .filter(({ t }) => sourceMatches(t.source, state.sourceFilter))
     .filter(({ t }) =>
+      !f ||
       t.title.toLowerCase().includes(f) ||
       (t.artist || "").toLowerCase().includes(f) ||
       (t.source || "").toLowerCase().includes(f));
@@ -122,7 +136,7 @@ function renderRows() {
   els.rows.innerHTML = list.map(({ t, i }, visIdx) => {
     const active = i === state.index;
     return `
-    <div class="row ${active ? "active" : ""}" data-i="${i}" style="animation-delay:${Math.min(visIdx * 30, 240)}ms" role="button" tabindex="0">
+    <div class="row ${active ? "active" : ""}" data-i="${i}" style="--i:${visIdx}" role="button" tabindex="0">
       <span class="r-idx">
         <span class="num">${i + 1}</span>
         <svg class="ic hover-play" style="width:14px;height:14px"><use href="#i-play"/></svg>
@@ -156,7 +170,7 @@ function renderQueue() {
   els.queue.innerHTML = state.tracks.map((t, i) => {
     const active = i === state.index;
     return `
-    <div class="q-item ${active ? "active" : ""}" data-i="${i}" style="animation-delay:${Math.min(i * 30, 200)}ms">
+    <div class="q-item ${active ? "active" : ""}" data-i="${i}" style="--i:${i}">
       ${coverFor(t, "q-cover")}
       <span class="q-meta">
         <span class="q-title">${esc(t.title)}</span>
@@ -183,6 +197,18 @@ function renderMeta() {
     if (img.complete && img.naturalWidth) img.classList.add("loaded");
   } else img.removeAttribute("src");
 
+  // large artwork card in the right panel
+  els.cardTitle.textContent = t.title;
+  els.cardArtist.textContent = t.artist || "Unknown artist";
+  const card = els.cardCover;
+  card.classList.remove("loaded");
+  if (t.cover) {
+    card.onload = () => card.classList.add("loaded");
+    card.onerror = () => card.removeAttribute("src");
+    card.src = t.cover;
+    if (card.complete && card.naturalWidth) card.classList.add("loaded");
+  } else card.removeAttribute("src");
+
   els.likeBtn.classList.toggle("liked", state.liked.has(t.id));
   document.title = `${t.title} · Sonora`;
 }
@@ -200,13 +226,15 @@ function playIndex(i, { autoplay = true } = {}) {
   const t = state.tracks[state.index];
   audio.src = t.audio;
   audio.load();
-  render();
   if (autoplay) {
-    audio.play().catch(() => {
-      // autoplay blocked or source failed — leave paused, user can hit play
+    audio.play().catch((e) => {
+      // surface WHY playback failed instead of failing silently
       updatePlayUI(false);
+      const reason = e ? (e.message || e.name || "unknown error") : "unknown error";
+      toast(`Playback didn't start: ${reason}`, "err");
     });
   }
+  render();
   if ("mediaSession" in navigator) {
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -233,10 +261,14 @@ function nextIndex(dir = 1) {
 }
 
 function updatePlayUI(playing) {
-  els.playIcon.hidden = playing;
-  els.pauseIcon.hidden = !playing;
+  // NOTE: `hidden` is an HTMLElement IDL property — assigning it to an <svg>
+  // creates a dead JS expando and never changes the attribute (that bug made
+  // the play button look dead). toggleAttribute works on any Element.
+  els.playIcon.toggleAttribute("hidden", playing);
+  els.pauseIcon.toggleAttribute("hidden", !playing);
   els.playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
   document.body.classList.toggle("paused", !playing);
+  document.body.classList.toggle("playing", playing);
 }
 
 function updateProgressUI() {
@@ -249,6 +281,7 @@ function updateProgressUI() {
   }
   els.curTime.textContent = fmt(cur);
   els.durTime.textContent = fmt(dur);
+  if (els.cardBar) els.cardBar.style.width = `${dur ? (cur / dur) * 100 : 0}%`;
 }
 
 // ---------------------------------------------------------------- events: transport
@@ -392,7 +425,11 @@ els.filterInput.addEventListener("input", () => {
 els.form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const url = els.input.value.trim();
-  if (!url) { els.input.focus(); return; }
+  if (!url) {
+    els.input.focus();
+    setStatus("info", "Paste a TikTok / Instagram / YouTube link first");
+    return;
+  }
   if (!/^https?:\/\//i.test(url)) { setStatus("err", "Links must start with http(s)://"); return; }
 
   els.extractBtn.disabled = true;
@@ -442,14 +479,49 @@ document.getElementById("chips").addEventListener("click", (e) => {
   els.input.focus();
 });
 
-// stub nav items
-document.querySelectorAll("[data-stub]").forEach((el) =>
-  el.addEventListener("click", (e) => {
-    e.preventDefault();
-    document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
-    el.classList.add("active");
-    toast(`${el.textContent.trim()} is a UI placeholder in this demo`);
-  }));
+// ---------------------------------------------------------------- theme
+const THEME_KEY = "sonora-theme";
+
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.documentElement.style.colorScheme = dark ? "dark" : "light";
+  // the button advertises the theme you'd switch *to*
+  els.themeIconSun.toggleAttribute("hidden", !dark);
+  els.themeIconMoon.toggleAttribute("hidden", dark);
+  els.themeLabel.textContent = dark ? "Light mode" : "Dark mode";
+  els.themeBtn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+}
+
+function storedTheme() {
+  try { return localStorage.getItem(THEME_KEY); } catch { return null; }
+}
+
+els.themeBtn.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  applyTheme(next);
+  try { localStorage.setItem(THEME_KEY, next); } catch {}
+});
+
+applyTheme(storedTheme() === "dark" ? "dark" : "light");
+
+// source filter (sidebar)
+document.querySelectorAll(".nav-item[data-source]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item[data-source]").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.sourceFilter = btn.dataset.source;
+    renderRows();
+  });
+});
+
+// hero spotlight — the glass catches the cursor light
+const heroEl = document.querySelector(".hero");
+heroEl.addEventListener("pointermove", (e) => {
+  const r = heroEl.getBoundingClientRect();
+  heroEl.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  heroEl.style.setProperty("--my", `${e.clientY - r.top}px`);
+});
 
 // keyboard shortcuts
 window.addEventListener("keydown", (e) => {
