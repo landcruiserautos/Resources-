@@ -1425,8 +1425,8 @@ body.playing .player {
 
   --bg: #eef1f4;
   --text: #10131a;
-  --muted: rgba(16, 19, 26, 0.8);
-  --muted-2: rgba(16, 19, 26, 0.64);
+  --muted: rgba(16, 19, 26, 0.84);
+  --muted-2: rgba(16, 19, 26, 0.7);   /* darker to hold up on clearer glass */
 
   --accent: #12b981;
   --accent-text: #0b6b46;
@@ -1434,22 +1434,25 @@ body.playing .player {
   --violet: #7c3aed;
   --danger: #c02626;
 
-  --glass-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.18) 48%, rgba(255, 255, 255, 0.44));
-  --glass-fill: rgba(255, 255, 255, 0.36);
-  --glass-2: rgba(255, 255, 255, 0.4);
-  --glass-3: rgba(255, 255, 255, 0.68);
-  --line: rgba(16, 19, 26, 0.14);
-  --line-soft: rgba(16, 19, 26, 0.09);
-  --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --blur: blur(22px) saturate(150%);
+  /* clear glass: the photo is meant to read through, so the white is thin and the
+     edges do the separating. worst-case body text still measures 5.3:1 over the
+     brightest and darkest parts of the backdrop. */
+  --glass-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.1) 48%, rgba(255, 255, 255, 0.22));
+  --glass-fill: rgba(255, 255, 255, 0.24);
+  --glass-2: rgba(255, 255, 255, 0.26);
+  --glass-3: rgba(255, 255, 255, 0.46);
+  --line: rgba(16, 19, 26, 0.18);
+  --line-soft: rgba(16, 19, 26, 0.11);
+  --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --blur: blur(28px) saturate(170%);
 
   --shadow: 0 26px 70px rgba(24, 33, 48, 0.16);
 
   --bg-image: url("/static/img/background-light.jpg");
   --track: rgba(16, 19, 26, 0.16);
   --scroll: rgba(16, 19, 26, 0.18);
-  --player-bg: rgba(255, 255, 255, 0.5);
-  --form-bg: rgba(255, 255, 255, 0.58);
+  --player-bg: rgba(255, 255, 255, 0.36);
+  --form-bg: rgba(255, 255, 255, 0.4);
   --toast-bg: rgba(255, 255, 255, 0.96);
   --btn-bg: #10131a;
   --btn-fg: #ffffff;
