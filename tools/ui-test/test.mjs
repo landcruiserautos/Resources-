@@ -168,7 +168,20 @@ check("focus mode opens the card", document.body.classList.contains("stage-open"
 check("toggle reports pressed state", focusBtn.getAttribute("aria-pressed") === "true");
 check("toggle label flips", document.getElementById("focusLabel").textContent === "Exit focus", document.getElementById("focusLabel").textContent);
 check("expand icon hides while focused", stageExpand.hasAttribute("hidden"));
+// the bug that shipped: the card stayed inside .shell, whose stacking context put
+// it *under* the blur veil — a blurred screen with no player. These lock the fix.
+const focusCard = document.getElementById("stage");
+const stageCS = dom.window.getComputedStyle(focusCard);
+check("card is lifted out of the app shell", focusCard.parentElement === document.body,
+  focusCard.parentElement && focusCard.parentElement.className);
+const veilZ = Number(dom.window.getComputedStyle(document.getElementById("focusVeil")).zIndex || 75);
+check("card paints above the veil", Number(stageCS.zIndex) > veilZ, `stage ${stageCS.zIndex} vs veil ${veilZ}`);
+check("card is not hidden by the shell", stageCS.visibility === "visible" && stageCS.display !== "none",
+  `${stageCS.visibility}/${stageCS.display}`);
+check("card is fixed and centred", stageCS.position === "fixed" && stageCS.transform.includes("translate"),
+  `${stageCS.position} ${stageCS.transform}`);
 document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+check("card returns into the app shell on exit", document.getElementById("stage").parentElement !== document.body);
 check("Esc leaves focus mode", !document.body.classList.contains("focus-mode"));
 check("the card stays open after leaving focus", document.body.classList.contains("stage-open"));
 check("toggle label returns", document.getElementById("focusLabel").textContent === "Focus mode");

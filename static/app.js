@@ -566,8 +566,22 @@ function syncTransportUI() {
   els.stageLike.classList.toggle("liked", liked);
 }
 
+let stageHome = null; // where the card lives inside the app shell
+
 function setFocus(on) {
   if (on) setStage(true);
+  // lift the card out of the app shell so no ancestor can clip, stack or hide it
+  if (on && !stageHome && els.stage.parentElement !== document.body) {
+    stageHome = { parent: els.stage.parentElement, next: els.stage.nextSibling };
+    document.body.appendChild(els.stage);
+  } else if (!on && stageHome) {
+    if (stageHome.next && stageHome.next.parentNode === stageHome.parent) {
+      stageHome.parent.insertBefore(els.stage, stageHome.next);
+    } else {
+      stageHome.parent.appendChild(els.stage);
+    }
+    stageHome = null;
+  }
   document.body.classList.toggle("focus-mode", on);
   els.focusBtn.setAttribute("aria-pressed", on ? "true" : "false");
   els.focusLabel.textContent = on ? "Exit focus" : "Focus mode";
