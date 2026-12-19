@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=9" />
+  <link rel="stylesheet" href="/static/styles.css?v=10" />
   <script>
     /* paint the saved theme before first paint so there is no flash */
     try { localStorage.getItem("sonora-theme") === "dark" && (document.documentElement.dataset.theme = "dark"); } catch (e) {}
@@ -37,13 +37,9 @@
       <symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z" fill="currentColor" stroke="none"/><path d="m16 9 6 6"/><path d="m22 9-6 6"/></symbol>
       <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" fill="currentColor"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="M21 21l-4.6-4.6"/></symbol>
-      <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 2.5l9 7V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V13h6v9"/></symbol>
       <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3 6.3-2.1Z"/></symbol>
-      <symbol id="i-disc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="3"/></symbol>
       <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3.2 3.2 0 0 0-3.2 3.2v6.6a3.2 3.2 0 0 0 6.4 0V5.2A3.2 3.2 0 0 0 12 2Z"/><path d="M19 11.5v.7a7 7 0 0 1-14 0v-.7"/><path d="M12 19.2V22"/></symbol>
       <symbol id="i-radio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M4.6 4.6a10.5 10.5 0 0 0 0 14.8"/><path d="M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></symbol>
-      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.6 3.1 6.2 6.9 1-5 4.9 1.2 6.8-6.2-3.2-6.2 3.2 1.2-6.8-5-4.9 6.9-1L12 2.6Z" fill="currentColor"/></symbol>
-      <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
       <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><path d="M3.8 6h.01M3.8 12h.01M3.8 18h.01" stroke-width="2.6"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></symbol>
@@ -93,7 +89,6 @@
           <button type="button" class="nav-item" data-source="youtube"><span class="src-chip youtube"><svg class="ic ic-sm"><use href="#i-play"/></svg></span><span>YouTube</span></button>
           <button type="button" class="nav-item" data-source="x"><span class="src-chip x"><svg class="ic ic-sm"><use href="#i-x"/></svg></span><span>X</span></button>
           <button type="button" class="nav-item" data-source="soundcloud"><span class="src-chip soundcloud"><svg class="ic ic-sm"><use href="#i-radio"/></svg></span><span>SoundCloud</span></button>
-          <button type="button" class="nav-item" data-source="demo"><span class="src-chip demo"><svg class="ic ic-sm"><use href="#i-disc"/></svg></span><span>Demo</span></button>
         </nav>
 
         <div class="side-foot">
@@ -157,8 +152,8 @@
             <div class="stage-body">
               <div class="stage-head">
                 <div class="stage-titles">
-                  <b id="stageTitle">Midnight Drive</b>
-                  <small id="stageMeta">Sonora Sessions · Demo</small>
+                  <b id="stageTitle">Nothing playing</b>
+                  <small id="stageMeta"></small>
                 </div>
                 <div class="stage-tools">
                   <div class="eq stage-eq" id="stageEq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -243,8 +238,8 @@
           </div>
           <div class="card-meta">
             <p class="card-kicker">Now playing</p>
-            <b id="cardTitle">Midnight Drive</b>
-            <small id="cardArtist">Sonora Sessions</small>
+            <b id="cardTitle">Nothing playing</b>
+            <small id="cardArtist">Paste a link to begin</small>
           </div>
           <div class="card-progress" aria-hidden="true"><i id="cardBar"></i></div>
         </div>
@@ -265,8 +260,8 @@
           <span class="cover-fallback" aria-hidden="true">♪</span>
         </div>
         <div class="now-meta">
-          <b id="nowTitle">Midnight Drive</b>
-          <small id="nowArtist">Sonora Sessions</small>
+          <b id="nowTitle">Nothing playing</b>
+          <small id="nowArtist">Sonora</small>
         </div>
         <button class="icon-btn heart-btn" id="likeBtn" type="button" aria-label="Like">
           <svg class="ic"><use href="#i-heart"/></svg>
@@ -302,6 +297,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="/static/app.js?v=9"></script>
+  <script src="/static/app.js?v=10"></script>
 </body>
 </html>

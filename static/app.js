@@ -2,16 +2,9 @@
 "use strict";
 
 // ---------------------------------------------------------------- state
-const DEMO_TRACKS = [
-  { id: "d1", title: "Midnight Drive", artist: "Sonora Sessions", source: "Demo", duration: 29, cover: "/static/img/cover-1.jpg", audio: "/demo/midnight_drive.wav", page_url: null },
-  { id: "d2", title: "Glass Rooms",   artist: "Sonora Sessions", source: "Demo", duration: 23, cover: "/static/img/cover-2.jpg", audio: "/demo/glass_rooms.wav",  page_url: null },
-  { id: "d3", title: "Neon Rain",     artist: "Sonora Sessions", source: "Demo", duration: 23, cover: "/static/img/cover-3.jpg", audio: "/demo/neon_rain.wav",    page_url: null },
-  { id: "d4", title: "Slow Signal",   artist: "Sonora Sessions", source: "Demo", duration: 24, cover: "/static/img/cover-4.jpg", audio: "/demo/slow_signal.wav",  page_url: null },
-];
-
 const SOURCE_CLASS = {
   tiktok: "tiktok", instagram: "instagram", youtube: "youtube",
-  x: "x", twitter: "x", soundcloud: "soundcloud", demo: "demo",
+  x: "x", twitter: "x", soundcloud: "soundcloud",
 };
 
 const state = {
@@ -105,8 +98,7 @@ function setStatus(kind, msg) {
 // ---------------------------------------------------------------- storage
 function saveExtracted() {
   try {
-    const extracted = state.tracks.filter((t) => !t.id.startsWith("d"));
-    localStorage.setItem("sonora.extracted", JSON.stringify(extracted));
+    localStorage.setItem("sonora.extracted", JSON.stringify(state.tracks));
   } catch { /* storage unavailable (private mode / iframe) — fine */ }
 }
 
@@ -124,7 +116,6 @@ function sourceMatches(source, key) {
   if (key === "all") return true;
   const s = String(source || "").toLowerCase();
   if (key === "x") return s === "x" || s.startsWith("twitter");
-  if (key === "demo") return s === "demo";
   return s.includes(key);
 }
 
@@ -927,7 +918,7 @@ window.addEventListener("keydown", (e) => {
 
 // ---------------------------------------------------------------- init
 function init() {
-  state.tracks = [...DEMO_TRACKS, ...loadExtracted()];
+  state.tracks = loadExtracted();
   applyVolume();
   updatePlayUI(false);
   render();

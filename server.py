@@ -30,7 +30,6 @@ app.add_middleware(
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-DEMO_DIR = os.path.join(BASE_DIR, "demo")
 
 COOKIE_FILE = os.environ.get("SONORA_COOKIES", os.path.join(BASE_DIR, "cookies.txt"))
 
@@ -157,9 +156,8 @@ def health():
 
 
 # --------------------------------------------------------------------------
-# static frontend + demo audio
+# static frontend
 # --------------------------------------------------------------------------
-app.mount("/demo", StaticFiles(directory=DEMO_DIR), name="demo")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
