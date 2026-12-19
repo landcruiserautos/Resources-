@@ -79,7 +79,7 @@ body {
   position: fixed;
   border-radius: 50%;
   filter: blur(110px);
-  opacity: 0.34;
+  opacity: 0.26;
   z-index: -2;
   animation: float 18s var(--ease-io) infinite alternate;
   pointer-events: none;
@@ -105,7 +105,7 @@ body {
   inset: 0;
   z-index: 60;
   pointer-events: none;
-  opacity: 0.05;
+  opacity: 0.032;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 180px 180px;
@@ -229,22 +229,29 @@ body {
   box-shadow: inset 0 0 0 1px rgba(30, 215, 96, 0.25);
 }
 
-/* source dots */
-.src-dot {
-  width: 8px; height: 8px; border-radius: 50%;
+/* source chips — a small coloured glyph per platform */
+.src-chip {
+  width: 22px; height: 22px;
   flex: none;
-  background: rgba(244, 244, 246, 0.35);
-  transition: box-shadow var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  border-radius: 7px;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  color: var(--muted);
+  transition: transform var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
-.nav-item:hover .src-dot { transform: scale(1.25); }
-.src-dot.all        { background: var(--accent); box-shadow: 0 0 8px rgba(30, 215, 96, 0.7); }
-.src-dot.tiktok     { background: #25f4ee; box-shadow: 0 0 8px rgba(37, 244, 238, 0.55); }
-.src-dot.instagram  { background: #f778ba; box-shadow: 0 0 8px rgba(247, 120, 186, 0.55); }
-.src-dot.youtube    { background: #ff5a5a; box-shadow: 0 0 8px rgba(255, 90, 90, 0.55); }
-.src-dot.x          { background: #e7e9ea; box-shadow: 0 0 8px rgba(231, 233, 234, 0.5); }
-.src-dot.soundcloud { background: #ff8c42; box-shadow: 0 0 8px rgba(255, 140, 66, 0.55); }
-.src-dot.demo       { background: var(--violet); box-shadow: 0 0 8px rgba(167, 139, 250, 0.6); }
-.nav-item.active .src-dot { transform: scale(1.2); }
+.nav-item:hover .src-chip { transform: scale(1.06); }
+.nav-item.active .src-chip { transform: scale(1.02); }
+
+.src-chip .ic { width: 12px; height: 12px; }
+
+.src-chip.all       { color: #06210f; background: linear-gradient(135deg, #1ed760, #12b981); box-shadow: 0 4px 12px rgba(30,215,96,.35); }
+.src-chip.tiktok    { color: #25f4ee; background: rgba(37, 244, 238, 0.12); box-shadow: inset 0 0 0 1px rgba(37,244,238,.28); }
+.src-chip.instagram { color: #f778ba; background: rgba(225, 48, 108, 0.14); box-shadow: inset 0 0 0 1px rgba(247,120,186,.28); }
+.src-chip.youtube   { color: #ff5a5a; background: rgba(255, 0, 51, 0.14); box-shadow: inset 0 0 0 1px rgba(255,90,90,.28); }
+.src-chip.x         { color: #e7e9ea; background: rgba(231, 233, 234, 0.1);  box-shadow: inset 0 0 0 1px rgba(231,233,234,.2); }
+.src-chip.soundcloud{ color: #ff8c42; background: rgba(255, 85, 0, 0.13);   box-shadow: inset 0 0 0 1px rgba(255,140,66,.28); }
+.src-chip.demo      { color: var(--violet); background: rgba(167, 139, 250, 0.14); box-shadow: inset 0 0 0 1px rgba(167,139,250,.28); }
 
 /* ---------------- main column ---------------- */
 .main {
@@ -263,13 +270,13 @@ body {
 }
 
 /* hero */
-.hero { padding: 26px 28px 22px; position: relative; overflow: hidden; }
+.hero { flex: none; padding: 26px 28px 22px; position: relative; overflow: hidden; }
 .hero::before {
   content: "";
   position: absolute; inset: 0;
   background:
-    radial-gradient(60% 120% at 85% -20%, rgba(30, 215, 96, 0.14), transparent 60%),
-    radial-gradient(50% 100% at 10% 120%, rgba(167, 139, 250, 0.12), transparent 60%);
+    radial-gradient(60% 120% at 85% -20%, rgba(30, 215, 96, 0.1), transparent 60%),
+    radial-gradient(50% 100% at 10% 120%, rgba(167, 139, 250, 0.07), transparent 60%);
   pointer-events: none;
 }
 /* cursor spotlight — the glass catches your light */
@@ -300,7 +307,7 @@ body {
 }
 .hero h1 em {
   font-style: normal;
-  background: linear-gradient(92deg, var(--accent) 10%, #6ee7b7 45%, var(--violet) 100%);
+  background: linear-gradient(92deg, #1ed760 0%, #8ef0b4 55%, #d9f99d 100%);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -432,7 +439,7 @@ body {
 .col-head .c-title { grid-column: 2 / 4; }
 .c-time { display: flex; justify-content: flex-end; color: var(--muted-2); }
 
-.rows { overflow-y: auto; min-height: 0; padding-right: 2px; }
+.rows { flex: 1 1 auto; overflow-y: auto; min-height: 0; padding-right: 2px; }
 
 .row {
   border-radius: 12px;
@@ -570,6 +577,7 @@ body {
 
 /* ---------------- player bar ---------------- */
 .player {
+  transition: box-shadow var(--dur-slow) var(--ease-out);
   display: grid;
   grid-template-columns: minmax(200px, 1fr) minmax(320px, 1.6fr) minmax(200px, 1fr);
   align-items: center;
@@ -704,6 +712,10 @@ body.playing .eq { opacity: 1; }
 .eq i:nth-child(4) { height: 100%; animation-delay: 0.1s; }
 .vol { max-width: 110px; }
 
+body.playing .player {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 18px 40px -34px rgba(30, 215, 96, 0.9);
+}
+
 /* ---------------- toast ---------------- */
 .toast {
   position: fixed;
@@ -748,12 +760,8 @@ body.playing .eq { opacity: 1; }
 @media (max-width: 860px) {
   .body { grid-template-columns: 68px minmax(0, 1fr); }
   .sidebar { padding: 18px 10px 14px; align-items: center; }
-  .logo-word, .search, .nav-title, .nav-item span:not(.src-dot), .src-dot { display: none; }
+  .logo-word, .search, .nav-title, .nav-item span:not(.src-chip) { display: none; }
   .nav-item { justify-content: center; padding: 11px; }
-  .nav-item::before {
-    content: "●"; font-size: 9px; color: var(--muted-2);
-  }
-  .nav-item.active::before { color: var(--accent); }
   .logo { padding: 2px 0 12px; }
   .col-head, .row { grid-template-columns: 28px 44px minmax(0, 1fr) 52px 66px; }
   .c-src, .r-src { display: none; }
