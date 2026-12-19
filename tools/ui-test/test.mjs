@@ -1,0 +1,96 @@
+/**
+ * Regression test: the transport play button must actually toggle state.
+ *
+ * Reproduces the bug where `.hidden = x` was assigned to <svg> elements —
+ * `hidden` is an HTMLElement-only IDL property, so the attributes never
+ * changed and the button looked dead even while audio was playing.
+ *
+ * Run:  cd tools/ui-test && npm install && npm test
+ * (requires the Sonora server on http://localhost:8000)
+ */
+import { JSDOM, VirtualConsole } from "jsdom";
+
+const BASE = process.env.SONORA_URL || "http://localhost:8000";
+
+let failures = 0;
+function check(name, cond, extra = "") {
+  if (cond) console.log(`  ✓ ${name}`);
+  else { failures++; console.error(`  ✗ ${name}${extra ? ` — ${extra}` : ""}`); }
+}
+
+// ---- fetch the page, strip Google Fonts (offline sandbox) -------------------
+const html = (await (await fetch(`${BASE}/`)).text())
+  .replace(/<link[^>]*fonts\.(googleapis|gstatic)[^>]*>/g, "");
+
+const pageErrors = [];
+const vc = new VirtualConsole();
+vc.on("jsdomError", (e) => pageErrors.push(e.message));
+vc.on("error", (...a) => pageErrors.push(a.join(" ")));
+
+const dom = new JSDOM(html, {
+  url: `${BASE}/`,
+  runScripts: "dangerously",
+  resources: "usable",
+  pretendToBeVisual: true,
+  virtualConsole: vc,
+});
+
+await new Promise((resolve) => {
+  if (dom.window.document.readyState === "complete") resolve();
+  else dom.window.addEventListener("load", resolve);
+});
+
+const { document, Event } = dom.window;
+const audio = document.getElementById("audio");
+const playBtn = document.getElementById("playBtn");
+const playIcon = document.getElementById("playIcon");
+const pauseIcon = document.getElementById("pauseIcon");
+
+// jsdom has no real media engine: patch play/pause/load so our handlers run
+// exactly as a browser would drive them (events fire, promises resolve).
+dom.window.HTMLMediaElement.prototype.load = function () {};
+dom.window.HTMLMediaElement.prototype.play = function () {
+  this.dispatchEvent(new Event("play"));
+  return Promise.resolve();
+};
+dom.window.HTMLMediaElement.prototype.pause = function () {
+  this.dispatchEvent(new Event("pause"));
+};
+
+console.log("initial state");
+check("page loaded without errors", pageErrors.length === 0, pageErrors.join(" | "));
+check("play icon visible", !playIcon.hasAttribute("hidden"));
+check("pause icon hidden", pauseIcon.hasAttribute("hidden"));
+
+console.log("click ▶");
+playBtn.click();
+check("audio source set to demo track", (audio.getAttribute("src") || "").includes("midnight_drive.wav"), audio.getAttribute("src"));
+check("pause icon becomes visible", !pauseIcon.hasAttribute("hidden"));
+check("play icon becomes hidden", playIcon.hasAttribute("hidden"));
+check("aria-label switches to Pause", playBtn.getAttribute("aria-label") === "Pause");
+check("body loses .paused class", !document.body.classList.contains("paused"));
+
+console.log("pause event");
+audio.dispatchEvent(new Event("pause"));
+check("play icon returns", !playIcon.hasAttribute("hidden"));
+check("pause icon hides again", pauseIcon.hasAttribute("hidden"));
+check("aria-label back to Play", playBtn.getAttribute("aria-label") === "Play");
+
+console.log("play event again");
+audio.dispatchEvent(new Event("play"));
+check("toggles back to pause icon", !pauseIcon.hasAttribute("hidden"));
+
+console.log("row click plays the clicked track");
+const rows = document.querySelectorAll(".row");
+check("track list rendered", rows.length >= 4, `found ${rows.length}`);
+rows[2].click();
+check("row 3 becomes active", rows[2].classList.contains("active") || document.querySelectorAll(".row")[2].classList.contains("active"));
+
+check("no page errors after interaction", pageErrors.length === 0, pageErrors.join(" | "));
+
+if (failures) {
+  console.error(`\n${failures} check(s) FAILED`);
+  process.exit(1);
+}
+console.log("\nAll checks passed ✅");
+dom.window.close();

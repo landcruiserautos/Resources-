@@ -200,13 +200,15 @@ function playIndex(i, { autoplay = true } = {}) {
   const t = state.tracks[state.index];
   audio.src = t.audio;
   audio.load();
-  render();
   if (autoplay) {
-    audio.play().catch(() => {
-      // autoplay blocked or source failed — leave paused, user can hit play
+    audio.play().catch((e) => {
+      // surface WHY playback failed instead of failing silently
       updatePlayUI(false);
+      const reason = e ? (e.message || e.name || "unknown error") : "unknown error";
+      toast(`Playback didn't start: ${reason}`, "err");
     });
   }
+  render();
   if ("mediaSession" in navigator) {
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -233,8 +235,11 @@ function nextIndex(dir = 1) {
 }
 
 function updatePlayUI(playing) {
-  els.playIcon.hidden = playing;
-  els.pauseIcon.hidden = !playing;
+  // NOTE: `hidden` is an HTMLElement IDL property — assigning it to an <svg>
+  // creates a dead JS expando and never changes the attribute (that bug made
+  // the play button look dead). toggleAttribute works on any Element.
+  els.playIcon.toggleAttribute("hidden", playing);
+  els.pauseIcon.toggleAttribute("hidden", !playing);
   els.playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
   document.body.classList.toggle("paused", !playing);
 }
@@ -392,7 +397,11 @@ els.filterInput.addEventListener("input", () => {
 els.form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const url = els.input.value.trim();
-  if (!url) { els.input.focus(); return; }
+  if (!url) {
+    els.input.focus();
+    setStatus("info", "Paste a TikTok / Instagram / YouTube link first");
+    return;
+  }
   if (!/^https?:\/\//i.test(url)) { setStatus("err", "Links must start with http(s)://"); return; }
 
   els.extractBtn.disabled = true;
