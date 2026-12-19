@@ -46,6 +46,9 @@
       <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><path d="M3.8 6h.01M3.8 12h.01M3.8 18h.01" stroke-width="2.6"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></symbol>
+      <symbol id="i-chevron-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m6 14 6-6 6 6"/>
+      </symbol>
       <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
         <circle cx="12" cy="12" r="4.2"/>
         <path d="M12 2.6v2.2M12 19.2v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.4 19.6 6 18M18 6l1.6-1.6"/>
@@ -122,6 +125,61 @@
           </div>
 
           <p class="status" id="status" role="status" aria-live="polite"></p>
+        </section>
+
+
+        <!-- ======================= STAGE (rises when a link plays) ======================= -->
+        <section class="stage" id="stage" aria-label="Now playing" hidden>
+          <div class="stage-art">
+            <img id="stageArt" alt="" />
+            <span class="cover-fallback" aria-hidden="true">♪</span>
+            <div class="stage-glow" aria-hidden="true"></div>
+          </div>
+
+          <div class="stage-body">
+            <div class="stage-head">
+              <div class="stage-titles">
+                <b id="stageTitle">Midnight Drive</b>
+                <small id="stageMeta">Sonora Sessions · Demo</small>
+              </div>
+              <div class="stage-tools">
+                <div class="eq stage-eq" id="stageEq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <a class="src-pill" id="stageSrcPill" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                  <svg class="ic ic-sm"><use href="#i-external"/></svg>
+                  <span id="stageSrcText">Open source</span>
+                </a>
+                <button class="icon-btn stage-close" id="stageClose" type="button" aria-label="Back to the paste form" title="Back to paste">
+                  <svg class="ic"><use href="#i-chevron-up"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="stage-progress">
+              <span class="time" id="stageCur">0:00</span>
+              <input class="slider stage-range" id="stageProgress" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
+              <span class="time" id="stageRem">-0:00</span>
+            </div>
+
+            <div class="stage-transport">
+              <button class="icon-btn stage-skip" id="stagePrev" type="button" aria-label="Previous">
+                <svg class="ic ic-lg"><use href="#i-prev"/></svg>
+              </button>
+              <button class="play-btn stage-play" id="stagePlay" type="button" aria-label="Play">
+                <svg class="ic ic-xl" id="stagePlayIcon"><use href="#i-play"/></svg>
+                <svg class="ic ic-xl" id="stagePauseIcon" hidden><use href="#i-pause"/></svg>
+              </button>
+              <button class="icon-btn stage-skip" id="stageNext" type="button" aria-label="Next">
+                <svg class="ic ic-lg"><use href="#i-next"/></svg>
+              </button>
+
+              <span class="stage-vol">
+                <button class="icon-btn" id="stageMute" type="button" aria-label="Mute">
+                  <svg class="ic" id="stageVolIcon"><use href="#i-vol"/></svg>
+                </button>
+                <input class="slider stage-range" id="stageVolume" type="range" min="0" max="100" value="80" aria-label="Volume" />
+              </span>
+            </div>
+          </div>
         </section>
 
         <section class="tracklist panel">

@@ -23,6 +23,7 @@ const state = {
   seeking: false,
   filter: "",
   sourceFilter: "all",
+  stageDismissed: false,
 };
 
 // ---------------------------------------------------------------- helpers
@@ -43,6 +44,13 @@ const els = {
   clearBtn: $("#clearBtn"),
   cardCover: $("#cardCover"), cardTitle: $("#cardTitle"),
   cardArtist: $("#cardArtist"), cardBar: $("#cardBar"),
+  stage: $("#stage"), stageArt: $("#stageArt"), stageTitle: $("#stageTitle"),
+  stageMeta: $("#stageMeta"), stageSrcPill: $("#stageSrcPill"), stageSrcText: $("#stageSrcText"),
+  stageClose: $("#stageClose"), stageProgress: $("#stageProgress"),
+  stageCur: $("#stageCur"), stageRem: $("#stageRem"),
+  stagePlay: $("#stagePlay"), stagePlayIcon: $("#stagePlayIcon"), stagePauseIcon: $("#stagePauseIcon"),
+  stagePrev: $("#stagePrev"), stageNext: $("#stageNext"),
+  stageVolume: $("#stageVolume"), stageMute: $("#stageMute"), stageVolIcon: $("#stageVolIcon"),
   themeBtn: $("#themeBtn"), themeLabel: $("#themeLabel"),
   themeIconSun: $("#themeIconSun"), themeIconMoon: $("#themeIconMoon"),
 };
@@ -235,6 +243,7 @@ function playIndex(i, { autoplay = true } = {}) {
     });
   }
   render();
+  if (!state.stageDismissed) setStage(true);
   if ("mediaSession" in navigator) {
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -267,6 +276,9 @@ function updatePlayUI(playing) {
   els.playIcon.toggleAttribute("hidden", playing);
   els.pauseIcon.toggleAttribute("hidden", !playing);
   els.playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+  els.stagePlayIcon.toggleAttribute("hidden", playing);
+  els.stagePauseIcon.toggleAttribute("hidden", !playing);
+  els.stagePlay.setAttribute("aria-label", playing ? "Pause" : "Play");
   document.body.classList.toggle("paused", !playing);
   document.body.classList.toggle("playing", playing);
 }
@@ -274,23 +286,32 @@ function updatePlayUI(playing) {
 function updateProgressUI() {
   const dur = audio.duration || state.tracks[state.index]?.duration || 0;
   const cur = audio.currentTime || 0;
+  const pct = dur ? (cur / dur) * 100 : 0;
   if (!state.seeking) {
-    const pct = dur ? (cur / dur) * 100 : 0;
     els.progress.value = Math.round(pct * 10);
     els.progress.style.setProperty("--p", `${pct}%`);
+    els.stageProgress.value = Math.round(pct * 10);
+    els.stageProgress.style.setProperty("--p", `${pct}%`);
   }
   els.curTime.textContent = fmt(cur);
   els.durTime.textContent = fmt(dur);
+  els.stageCur.textContent = fmt(cur);
+  els.stageRem.textContent = `-${fmt(Math.max(0, dur - cur))}`;
   if (els.cardBar) els.cardBar.style.width = `${dur ? (cur / dur) * 100 : 0}%`;
 }
 
 // ---------------------------------------------------------------- events: transport
 els.playBtn.addEventListener("click", togglePlay);
-els.prevBtn.addEventListener("click", () => {
+function prevTrack() {
   if (audio.currentTime > 3) { audio.currentTime = 0; return; }
   playIndex(nextIndex(-1));
-});
-els.nextBtn.addEventListener("click", () => playIndex(nextIndex(1)));
+}
+function nextTrack() {
+  if (state.repeat === 2) { audio.currentTime = 0; return; }
+  playIndex(nextIndex(1));
+}
+els.prevBtn.addEventListener("click", prevTrack);
+els.nextBtn.addEventListener("click", nextTrack);
 
 els.shuffleBtn.addEventListener("click", () => {
   state.shuffle = !state.shuffle;
@@ -336,7 +357,11 @@ function applyVolume() {
   audio.volume = els.volume.value / 100;
   audio.muted = audio.volume === 0;
   els.volume.style.setProperty("--p", `${els.volume.value}%`);
-  els.volIcon.querySelector("use").setAttribute("href", audio.muted ? "#i-mute" : "#i-vol");
+  if (els.stageVolume.value !== els.volume.value) els.stageVolume.value = els.volume.value;
+  els.stageVolume.style.setProperty("--p", `${audio.muted ? 0 : els.volume.value}%`);
+  const icon = audio.muted ? "#i-mute" : "#i-vol";
+  els.volIcon.querySelector("use").setAttribute("href", icon);
+  els.stageVolIcon.querySelector("use").setAttribute("href", icon);
 }
 els.volume.addEventListener("input", applyVolume);
 els.muteBtn.addEventListener("click", () => {
@@ -457,6 +482,7 @@ els.form.addEventListener("submit", async (e) => {
     };
     state.tracks.push(track);
     saveExtracted();
+    state.stageDismissed = false;
     setStatus("ok", `Added “${track.title}” — playing now`);
     toast(`Added “${track.title}”`, "ok");
     els.input.value = "";
@@ -477,6 +503,72 @@ document.getElementById("chips").addEventListener("click", (e) => {
   if (!chip) return;
   els.input.placeholder = chip.dataset.ph;
   els.input.focus();
+});
+
+// ---------------------------------------------------------------- stage
+function syncStage() {
+  const t = state.tracks[state.index];
+  if (!t) return;
+  els.stageTitle.textContent = t.title;
+  els.stageMeta.textContent = [t.artist || "Unknown artist", t.source || "Web"].join(" · ");
+
+  const img = els.stageArt;
+  img.classList.remove("loaded");
+  if (t.cover) {
+    img.onload = () => img.classList.add("loaded");
+    img.onerror = () => img.removeAttribute("src");
+    img.src = t.cover;
+    if (img.complete && img.naturalWidth) img.classList.add("loaded");
+  } else img.removeAttribute("src");
+
+  if (t.page_url) {
+    els.stageSrcPill.hidden = false;
+    els.stageSrcPill.href = t.page_url;
+    els.stageSrcText.textContent = t.source ? `Open ${t.source}` : "Open source";
+  } else {
+    els.stageSrcPill.hidden = true;
+    els.stageSrcPill.removeAttribute("href");
+  }
+}
+
+function setStage(open) {
+  document.body.classList.toggle("stage-open", open);
+  els.stage.toggleAttribute("hidden", !open);
+  if (open) syncStage();
+}
+
+els.stageClose.addEventListener("click", () => {
+  state.stageDismissed = true;
+  setStage(false);
+});
+els.stagePlay.addEventListener("click", () => togglePlay());
+els.stagePrev.addEventListener("click", () => prevTrack());
+els.stageNext.addEventListener("click", () => nextTrack());
+
+// the stage seek mirrors the transport slider, so both stay in sync
+els.stageProgress.addEventListener("pointerdown", () => (state.seeking = true));
+els.stageProgress.addEventListener("input", () => {
+  els.progress.value = els.stageProgress.value;
+  els.progress.dispatchEvent(new Event("input"));
+  els.stageProgress.style.setProperty("--p", `${els.stageProgress.value / 10}%`);
+});
+els.stageProgress.addEventListener("change", () => {
+  if (!state.seeking) return;
+  state.seeking = false;
+  const dur = audio.duration;
+  if (dur) audio.currentTime = (els.stageProgress.value / 1000) * dur;
+});
+els.stageVolume.addEventListener("input", () => {
+  els.volume.value = els.stageVolume.value;
+  applyVolume();
+});
+els.stageMute.addEventListener("click", () => els.muteBtn.click());
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.body.classList.contains("stage-open")) {
+    state.stageDismissed = true;
+    setStage(false);
+  }
 });
 
 // ---------------------------------------------------------------- theme

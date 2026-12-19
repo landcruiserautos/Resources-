@@ -49,11 +49,18 @@ const pauseIcon = document.getElementById("pauseIcon");
 // jsdom has no real media engine: patch play/pause/load so our handlers run
 // exactly as a browser would drive them (events fire, promises resolve).
 dom.window.HTMLMediaElement.prototype.load = function () {};
+// track paused state ourselves so togglePlay() behaves like a real browser
+Object.defineProperty(dom.window.HTMLMediaElement.prototype, "paused", {
+  configurable: true,
+  get() { return this.__paused !== false; },
+});
 dom.window.HTMLMediaElement.prototype.play = function () {
+  this.__paused = false;
   this.dispatchEvent(new Event("play"));
   return Promise.resolve();
 };
 dom.window.HTMLMediaElement.prototype.pause = function () {
+  this.__paused = true;
   this.dispatchEvent(new Event("pause"));
 };
 
@@ -93,6 +100,25 @@ check("card artist is filled", document.getElementById("cardArtist").textContent
 
 console.log("playing state");
 check("body gets .playing class", document.body.classList.contains("playing"));
+
+console.log("stage rises when a track plays");
+const stageEl = document.getElementById("stage");
+check("stage opened with the track", document.body.classList.contains("stage-open"));
+check("stage element is no longer hidden", !stageEl.hasAttribute("hidden"));
+check("stage title is the playing track", document.getElementById("stageTitle").textContent.includes("Neon Rain"), document.getElementById("stageTitle").textContent);
+check("stage pause glyph is showing", !document.getElementById("stagePauseIcon").hasAttribute("hidden"));
+check("stage shows remaining time as negative", document.getElementById("stageRem").textContent.startsWith("-"), document.getElementById("stageRem").textContent);
+const stagePlay = document.getElementById("stagePlay");
+stagePlay.click();
+check("stage play button pauses", stagePlay.getAttribute("aria-label") === "Play", stagePlay.getAttribute("aria-label"));
+stagePlay.click();
+check("stage play button resumes", stagePlay.getAttribute("aria-label") === "Pause");
+document.getElementById("stageNext").click();
+check("stage next button changes the track", document.getElementById("stageTitle").textContent.includes("Slow Signal"), document.getElementById("stageTitle").textContent);
+document.getElementById("stageClose").click();
+check("closing the stage brings the paste form back", !document.body.classList.contains("stage-open") && stageEl.hasAttribute("hidden"));
+document.querySelectorAll(".row")[0].click();
+check("dismissed stage stays closed on row click", !document.body.classList.contains("stage-open"));
 
 console.log("theme switch");
 const themeBtn = document.getElementById("themeBtn");
