@@ -722,6 +722,7 @@ body.stage-open .stage {
   display: block;
   animation: stage-rise 620ms var(--ease-out) both;
 }
+.stage { touch-action: none; }
 .stage-inner {
   position: relative;
   display: grid;
@@ -835,6 +836,15 @@ body.playing .stage-art img.loaded { transform: scale(1.06); }
 }
 .src-pill:active { transform: scale(0.97); }
 
+/* the sleep chip is a button, not a link */
+button.src-pill { font-family: inherit; cursor: pointer; }
+.sleep-chip.on {
+  color: var(--accent-text);
+  border-color: rgba(30, 215, 96, 0.5);
+  background: var(--accent-dim);
+}
+.sleep-chip.on .ic { filter: drop-shadow(0 0 5px rgba(30, 215, 96, 0.6)); }
+
 .stage-close { width: 30px; height: 30px; }
 .stage-progress { display: flex; align-items: center; gap: 12px; margin-top: auto; }
 .stage-progress .time { min-width: 36px; font-size: 11.5px; }
@@ -933,6 +943,8 @@ body.stage-open .now-card { display: none; }
   .stage-inner { grid-template-columns: 84px minmax(0, 1fr); }
   .stage-head { gap: 8px; }
   .src-pill { display: none; }
+  .stage-eq { display: none; }
+  .stage-tools .sleep-chip { display: inline-flex; padding: 5px 9px; }
   .stage-play { width: 46px; height: 46px; }
 }
 
