@@ -1,10 +1,10 @@
 /**
- * Mini cascade checker — no browser needed.
+ * Cascade + responsive checker — no browser needed.
  *
  * jsdom has no layout, so it cannot tell you whether a fixed card ends up under
- * its veil. This walks the real stylesheets, matches selectors with the DOM,
- * sorts by specificity + source order and prints which declaration actually
- * wins. That is how the "blurred screen, no player" bug was proven.
+ * its veil, or whether a media query actually hides a panel. This walks the real
+ * stylesheets, matches selectors against the DOM, resolves specificity + source
+ * order (honouring @media width conditions) and asserts the outcomes we rely on.
  *
  * Run: cd tools/ui-test && node cascade.mjs
  */
@@ -12,18 +12,11 @@ import { JSDOM } from "jsdom";
 
 const BASE = process.env.SONORA_URL || "http://localhost:8000";
 const html = (await (await fetch(`${BASE}/`)).text()).replace(/<link[^>]*fonts\.googleapis[^>]*>/g, "");
-const dom = new JSDOM(html, {
-  url: `${BASE}/`,
-  runScripts: "dangerously",
-  resources: "usable",
-  pretendToBeVisual: true,
-});
+const dom = new JSDOM(html, { url: `${BASE}/`, runScripts: "dangerously", resources: "usable", pretendToBeVisual: true });
 await new Promise((r) => dom.window.addEventListener("load", r));
 const { document, window } = dom.window;
 
-document.getElementById("focusBtn").click();   // real state: card reparented
-
-const PROPS = process.env.PROPS ? process.env.PROPS.split(",") : ["position", "z-index", "visibility", "display", "animation", "transform", "width", "max-height"];
+let VW = window.innerWidth || 1280;
 
 function specificity(sel) {
   const ids = (sel.match(/#[\w-]+/g) || []).length;
@@ -33,71 +26,103 @@ function specificity(sel) {
   return ids * 1e6 + classes * 1e3 + types;
 }
 
-function matchSelectorList(el, selector) {
-  return selector.split(",").map((s) => s.trim()).filter(Boolean).some((s) => {
-    try { return el.matches(s); } catch { return false; }
-  });
-}
-
-const VW = window.innerWidth || 1280;
 function applies(cond) {
   const max = cond.match(/max-width:\s*(\d+)px/);
   const min = cond.match(/min-width:\s*(\d+)px/);
   if (max && VW > Number(max[1])) return false;
   if (min && VW < Number(min[1])) return false;
+  if (/prefers-reduced-(motion|transparency)/.test(cond)) return false; // assume the nicer defaults
   return true;
+}
+
+function matches(el, selectorList) {
+  return selectorList.split(",").map((s) => s.trim()).filter(Boolean).some((sel) => {
+    try { return el.matches(sel); } catch { return false; }
+  });
 }
 
 function winner(el, prop) {
   let best = null;
+  let order = 0;
   for (const sheet of document.styleSheets) {
     let rules;
     try { rules = sheet.cssRules; } catch { continue; }
     const walk = (list) => {
       for (const rule of list) {
         if (rule.cssRules && !rule.selectorText) {
-          if (rule.conditionText && !applies(rule.conditionText)) continue; // honour @media width
+          if (rule.conditionText && !applies(rule.conditionText)) continue;
           walk(rule.cssRules);
           continue;
         }
         if (!rule.selectorText || !rule.style) continue;
         const value = rule.style.getPropertyValue(prop);
         if (!value) continue;
-        if (!matchSelectorList(el, rule.selectorText)) continue;
-        const score = specificity(rule.selectorText) * 1000 + (best ? 0 : 0);
-        const order = ++walk.seen;
+        if (!matches(el, rule.selectorText)) continue;
+        order++;
+        const score = specificity(rule.selectorText);
         if (!best || score > best.score || (score === best.score && order > best.order)) {
           best = { value, selector: rule.selectorText.trim(), score, order };
         }
       }
     };
-    walk.seen = 0;
     walk(rules);
   }
   return best;
 }
 
-const cards = [
-  ["#stage in focus mode", document.getElementById("stage")],
-  [".focus-veil", document.getElementById("focusVeil")],
-];
-for (const [label, el] of cards) {
-  console.log(`${label}  (parent: ${el.parentElement.tagName.toLowerCase()})`);
-  for (const prop of PROPS) {
-    const w = winner(el, prop);
-    console.log(`  ${prop.padEnd(11)} = ${w ? w.value.padEnd(34) : "(none)"}  ← ${w ? w.selector : "-"}`);
-  }
+function at(el, prop, vw) {
+  const keep = VW;
+  VW = vw;
+  try { return winner(el, prop); } finally { VW = keep; }
 }
 
-// ---- invariants: the failure mode that shipped -------------------------------
+// ---- 1. focus-mode layering ------------------------------------------------
+document.getElementById("focusBtn").click();
 const stage = document.getElementById("stage");
-const cs = dom.window.getComputedStyle(stage);
-const veilZ = Number(dom.window.getComputedStyle(document.getElementById("focusVeil")).zIndex);
-const problems = [];
-if (stage.parentElement !== document.body) problems.push("card is still inside the app shell");
-if (!(Number(cs.zIndex) > veilZ)) problems.push(`card (${cs.zIndex}) is not above the veil (${veilZ})`);
-if (cs.position !== "fixed") problems.push(`card is ${cs.position}, not fixed`);
-if (cs.visibility !== "visible" || cs.display === "none") problems.push("card is hidden");
-if (!cs.transform.includes("translate")) problems.push("card is not centred");
-console.log(problems.length ? `\n✗ ${problems.join("; ")}` : `\n✓ card is on top of the veil (${cs.zIndex} > ${veilZ}) and centred`);
-process.exit(problems.length ? 1 : 0);
+const veil = document.getElementById("focusVeil");
+const cs = window.getComputedStyle(stage);
+const veilZ = Number(window.getComputedStyle(veil).zIndex);
+const layer = [];
+if (stage.parentElement !== document.body) layer.push("card is still inside the app shell");
+if (!(Number(cs.zIndex) > veilZ)) layer.push(`card (${cs.zIndex}) is not above the veil (${veilZ})`);
+if (cs.position !== "fixed") layer.push(`card is ${cs.position}, not fixed`);
+if (cs.visibility !== "visible" || cs.display === "none") layer.push("card is hidden");
+if (!cs.transform.includes("translate")) layer.push("card is not centred");
+console.log(`focus layers: card z-${cs.zIndex} / veil z-${veilZ} / ${cs.position} / animation "${at(stage, "animation", 1280).value.split(" ")[0]}"`);
+console.log(layer.length ? `  ✗ ${layer.join("; ")}` : "  ✓ card paints above the veil");
+document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+// ---- 2. the "In rotation" table: gone on desktop, kept on small screens -----
+const table = document.querySelector(".tracklist");
+const rail = document.querySelector(".rightbar");
+const hero = document.querySelector(".hero");
+const get = (el, prop, vw) => at(el, prop, vw)?.value ?? "(unset)";
+
+// idle state: no stage open
+document.body.classList.remove("stage-open");
+const heroIdle1280 = get(hero, "margin-top", 1280);
+const heroIdle900 = get(hero, "margin-top", 900);
+// playing state: stage open
+document.body.classList.add("stage-open");
+const stagePlaying1280 = get(stage, "margin-top", 1280);
+
+const cases = [
+  ["tracklist hidden ≥981px (rail lists the queue)", get(table, "display", 1280), "none"],
+  ["tracklist kept ≤980px (rail is hidden there)", get(table, "display", 900), "flex"],
+  ["rail hidden ≤980px", get(rail, "display", 900), "none"],
+  ["rail shown ≥981px", get(rail, "display", 1280) !== "none", true],
+  ["idle hero is centred on desktop", heroIdle1280, "auto"],
+  ["idle hero is not centred on small screens", heroIdle900 === "auto", false],
+  ["playing stage is centred on desktop", stagePlaying1280, "auto"],
+];
+console.log("\nresponsive panels");
+const layout = [];
+for (const [name, got, want] of cases) {
+  const ok = got === want;
+  if (!ok) layout.push(name);
+  console.log(`  ${ok ? "✓" : "✗"} ${name}${ok ? "" : ` — got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`}`);
+}
+
+const problems = layer.length + layout.length;
+console.log(problems ? `\n✗ ${problems} problem(s)` : "\n✓ layers and panels behave as intended");
+process.exit(problems ? 1 : 0);

@@ -236,6 +236,28 @@ check("All clears the filter", document.querySelectorAll(".row").length === 4 &&
 check("dead placeholder navs removed", document.querySelectorAll("[data-stub]").length === 0);
 check("document is branded Sonora", /Sonora$/.test(document.title), document.title);
 
+console.log("rail queue is the list on desktop (table hidden)");
+const qItems = () => [...document.querySelectorAll("#queue .q-item")];
+const fullQueue = qItems().length;
+const navFor = (src) => [...document.querySelectorAll(".nav-item[data-source]")].find((b) => b.dataset.source === src);
+navFor("youtube").click();
+check("source filter prunes the rail queue too", qItems().length < fullQueue, `${qItems().length} of ${fullQueue}`);
+check("filtered rail only shows that source",
+  qItems().every((el) => el.textContent.toLowerCase().includes("youtube")));
+navFor("all").click();
+check("clearing the filter restores the rail", qItems().length === fullQueue, `${qItems().length} vs ${fullQueue}`);
+document.getElementById("filterInput").value = "zzzz-no-match";
+document.getElementById("filterInput").dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+check("rail explains an empty filter", /no tracks match/i.test(document.getElementById("queue").textContent),
+  document.getElementById("queue").textContent.trim().slice(0, 40));
+document.getElementById("filterInput").value = "";
+document.getElementById("filterInput").dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+check("rail comes back when the filter clears", qItems().length === fullQueue);
+const target = qItems()[qItems().length - 1];
+const wanted = target.dataset.i;
+target.click();
+check("a rail item still plays on click", document.body.classList.contains("stage-open") && wanted !== undefined);
+
 check("no page errors after interaction", pageErrors.length === 0, pageErrors.join(" | "));
 
 if (failures) {
