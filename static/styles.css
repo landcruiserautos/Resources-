@@ -49,6 +49,9 @@
   --btn-fg: #0a0a0d;
   --bg-brightness: 1.04;
   --sheen: rgba(255, 255, 255, 0.24);
+  --ambient-1: rgba(9, 10, 14, 0.72);
+  --ambient-2: rgba(13, 15, 20, 0.62);
+  --ambient-glow: rgba(30, 215, 96, 0.16);
   --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --display: "Space Grotesk", "Inter", system-ui, sans-serif;
 }
@@ -702,10 +705,9 @@ body.playing .now-art img.loaded { transform: scale(1.07); }
 /* ---------------- stage: the now-playing card that rises ---------------- */
 .stage {
   display: none;
+  position: relative;
+  overflow: hidden;
   flex: none;
-  grid-template-columns: 158px minmax(0, 1fr);
-  gap: 18px;
-  padding: 16px;
   border-radius: var(--r-panel);
   background: var(--glass-2);
   background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.026) 50%, rgba(255, 255, 255, 0.055));
@@ -715,9 +717,38 @@ body.playing .now-art img.loaded { transform: scale(1.07); }
   -webkit-backdrop-filter: blur(14px) saturate(150%);
 }
 body.stage-open .stage {
-  display: grid;
+  display: block;
   animation: stage-rise 620ms var(--ease-out) both;
 }
+.stage-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: 158px minmax(0, 1fr);
+  gap: 18px;
+  padding: 16px;
+}
+
+/* blurred cover bleeding behind the card — the "ambient" look */
+.stage-ambient {
+  position: absolute;
+  inset: -28%;
+  background-position: center;
+  background-size: cover;
+  filter: blur(46px) saturate(180%);
+  transform: scale(1.12);
+  opacity: 0.7;
+  pointer-events: none;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.stage-ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(135deg, var(--ambient-1), var(--ambient-2) 55%, var(--ambient-1)),
+    radial-gradient(120% 90% at 20% 110%, var(--ambient-glow), transparent 62%);
+}
+.stage-ambient:not([style*="background-image"]) { opacity: 0; }
 @keyframes stage-rise {
   from { opacity: 0; transform: translateY(38px) scale(0.972); }
 }
@@ -818,27 +849,44 @@ body.playing .stage-art img.loaded { transform: scale(1.06); }
   transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
 .stage-play .ic-xl { width: 23px; height: 23px; }
-.stage-vol {
+.stage-tools-right {
   display: flex; align-items: center; gap: 6px;
   margin-left: auto;
-  min-width: 116px;
-  flex: 0 1 160px;
+  min-width: 130px;
+  flex: 0 1 190px;
 }
-.stage-vol .slider { flex: 1; }
+.stage-volume { flex: 1; min-width: 60px; }
+.stage-like.liked { color: var(--danger); }
+.stage-like.liked .ic { filter: drop-shadow(0 0 6px rgba(255, 107, 107, 0.6)); }
+#stageShuffle.on, #stageRepeat.on { color: var(--accent-text); }
+
+/* the stage becomes the only transport while it is open */
+body.stage-open .shell {
+  grid-template-rows: minmax(0, 1fr) 0px;
+  transition: grid-template-rows 460ms var(--ease-out);
+}
+body.stage-open .player {
+  opacity: 0;
+  transform: translateY(22px);
+  overflow: hidden;
+  pointer-events: none;
+  border-top-color: transparent;
+}
 
 /* the small card in the right panel is redundant while the stage is up */
 body.stage-open .now-card { display: none; }
 
 @media (max-width: 1180px) {
-  .stage { grid-template-columns: 132px minmax(0, 1fr); gap: 14px; }
+  .stage-inner { grid-template-columns: 132px minmax(0, 1fr); gap: 14px; }
 }
 @media (max-width: 860px) {
-  .stage { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 13px; }
+  .stage-inner { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 13px; }
   .stage-titles b { font-size: 17px; }
-  .stage-vol { display: none; }
+  .stage-volume, #stageMute { display: none; }
+  .stage-tools-right { min-width: 0; flex: none; }
 }
 @media (max-width: 640px) {
-  .stage { grid-template-columns: 84px minmax(0, 1fr); }
+  .stage-inner { grid-template-columns: 84px minmax(0, 1fr); }
   .stage-head { gap: 8px; }
   .src-pill { display: none; }
   .stage-play { width: 46px; height: 46px; }
@@ -846,7 +894,9 @@ body.stage-open .now-card { display: none; }
 
 /* ---------------- player bar ---------------- */
 .player {
-  transition: box-shadow var(--dur-slow) var(--ease-out);
+  transition: box-shadow var(--dur-slow) var(--ease-out),
+              opacity 300ms var(--ease-out),
+              transform 420ms var(--ease-out);
   display: grid;
   grid-template-columns: minmax(200px, 1fr) minmax(320px, 1.6fr) minmax(200px, 1fr);
   align-items: center;
@@ -1131,6 +1181,9 @@ body.playing .player {
   --btn-fg: #ffffff;
   --bg-brightness: 1;
   --sheen: rgba(255, 255, 255, 0.42);
+  --ambient-1: rgba(255, 255, 255, 0.74);
+  --ambient-2: rgba(255, 255, 255, 0.64);
+  --ambient-glow: rgba(255, 255, 255, 0.4);
 }
 
 /* light scrim: wash the photo *up*, never down */

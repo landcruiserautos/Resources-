@@ -23,7 +23,6 @@ const state = {
   seeking: false,
   filter: "",
   sourceFilter: "all",
-  stageDismissed: false,
 };
 
 // ---------------------------------------------------------------- helpers
@@ -42,6 +41,7 @@ const els = {
   nowCoverImg: $("#nowCoverImg"), nowTitle: $("#nowTitle"), nowArtist: $("#nowArtist"),
   likeBtn: $("#likeBtn"), eq: $("#eq"), filterInput: $("#filterInput"),
   clearBtn: $("#clearBtn"),
+  player: $(".player"),
   cardCover: $("#cardCover"), cardTitle: $("#cardTitle"),
   cardArtist: $("#cardArtist"), cardBar: $("#cardBar"),
   stage: $("#stage"), stageArt: $("#stageArt"), stageTitle: $("#stageTitle"),
@@ -51,6 +51,8 @@ const els = {
   stagePlay: $("#stagePlay"), stagePlayIcon: $("#stagePlayIcon"), stagePauseIcon: $("#stagePauseIcon"),
   stagePrev: $("#stagePrev"), stageNext: $("#stageNext"),
   stageVolume: $("#stageVolume"), stageMute: $("#stageMute"), stageVolIcon: $("#stageVolIcon"),
+  stageShuffle: $("#stageShuffle"), stageRepeat: $("#stageRepeat"), stageLike: $("#stageLike"),
+  stageAmbient: $("#stageAmbient"),
   themeBtn: $("#themeBtn"), themeLabel: $("#themeLabel"),
   themeIconSun: $("#themeIconSun"), themeIconMoon: $("#themeIconMoon"),
 };
@@ -225,6 +227,7 @@ function render() {
   renderRows();
   renderQueue();
   renderMeta();
+  syncTransportUI();
 }
 
 // ---------------------------------------------------------------- playback
@@ -243,7 +246,7 @@ function playIndex(i, { autoplay = true } = {}) {
     });
   }
   render();
-  if (!state.stageDismissed) setStage(true);
+  setStage(true);
   if ("mediaSession" in navigator) {
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -256,8 +259,10 @@ function playIndex(i, { autoplay = true } = {}) {
 
 function togglePlay() {
   if (!audio.src) { playIndex(state.index); return; }
-  if (audio.paused) audio.play().catch((e) => toast(`Can't play this stream: ${e.message}`, "err"));
-  else audio.pause();
+  if (audio.paused) {
+    setStage(true);
+    audio.play().catch((e) => toast(`Can't play this stream: ${e.message}`, "err"));
+  } else audio.pause();
 }
 
 function nextIndex(dir = 1) {
@@ -313,27 +318,27 @@ function nextTrack() {
 els.prevBtn.addEventListener("click", prevTrack);
 els.nextBtn.addEventListener("click", nextTrack);
 
-els.shuffleBtn.addEventListener("click", () => {
+function toggleShuffle() {
   state.shuffle = !state.shuffle;
-  els.shuffleBtn.classList.toggle("on", state.shuffle);
+  syncTransportUI();
   toast(state.shuffle ? "Shuffle on" : "Shuffle off");
-});
-
-els.repeatBtn.addEventListener("click", () => {
+}
+function cycleRepeat() {
   state.repeat = (state.repeat + 1) % 3;
-  els.repeatBtn.classList.toggle("on", state.repeat > 0);
-  els.repeatBtn.querySelector("use").setAttribute("href", state.repeat === 2 ? "#i-repeat-one" : "#i-repeat");
+  syncTransportUI();
   toast(["Repeat off", "Repeat all", "Repeat one"][state.repeat]);
-});
-
-els.likeBtn.addEventListener("click", () => {
+}
+function toggleLike() {
   const t = state.tracks[state.index];
   if (!t) return;
   if (state.liked.has(t.id)) state.liked.delete(t.id);
   else state.liked.add(t.id);
-  els.likeBtn.classList.toggle("liked", state.liked.has(t.id));
+  syncTransportUI();
   renderRows();
-});
+}
+els.shuffleBtn.addEventListener("click", toggleShuffle);
+els.repeatBtn.addEventListener("click", cycleRepeat);
+els.likeBtn.addEventListener("click", toggleLike);
 
 // progress / seek
 els.progress.addEventListener("pointerdown", () => (state.seeking = true));
@@ -482,7 +487,6 @@ els.form.addEventListener("submit", async (e) => {
     };
     state.tracks.push(track);
     saveExtracted();
-    state.stageDismissed = false;
     setStatus("ok", `Added “${track.title}” — playing now`);
     toast(`Added “${track.title}”`, "ok");
     els.input.value = "";
@@ -521,6 +525,9 @@ function syncStage() {
     if (img.complete && img.naturalWidth) img.classList.add("loaded");
   } else img.removeAttribute("src");
 
+  if (t.cover) els.stageAmbient.style.backgroundImage = `url("${t.cover}")`;
+  else els.stageAmbient.style.removeProperty("background-image");
+
   if (t.page_url) {
     els.stageSrcPill.hidden = false;
     els.stageSrcPill.href = t.page_url;
@@ -531,17 +538,34 @@ function syncStage() {
   }
 }
 
+function syncTransportUI() {
+  const t = state.tracks[state.index];
+  const liked = t ? state.liked.has(t.id) : false;
+  els.shuffleBtn.classList.toggle("on", state.shuffle);
+  els.stageShuffle.classList.toggle("on", state.shuffle);
+  els.repeatBtn.classList.toggle("on", state.repeat > 0);
+  els.stageRepeat.classList.toggle("on", state.repeat > 0);
+  const repeatHref = state.repeat === 2 ? "#i-repeat-one" : "#i-repeat";
+  els.repeatBtn.querySelector("use").setAttribute("href", repeatHref);
+  els.stageRepeat.querySelector("use").setAttribute("href", repeatHref);
+  els.likeBtn.classList.toggle("liked", liked);
+  els.stageLike.classList.toggle("liked", liked);
+}
+
 function setStage(open) {
   document.body.classList.toggle("stage-open", open);
   els.stage.toggleAttribute("hidden", !open);
+  // the bottom bar is invisible while the stage owns the transport — keep it
+  // out of the tab order too
+  els.player.toggleAttribute("inert", open);
   if (open) syncStage();
 }
 
-els.stageClose.addEventListener("click", () => {
-  state.stageDismissed = true;
-  setStage(false);
-});
+els.stageClose.addEventListener("click", () => setStage(false));
 els.stagePlay.addEventListener("click", () => togglePlay());
+els.stageShuffle.addEventListener("click", () => toggleShuffle());
+els.stageRepeat.addEventListener("click", () => cycleRepeat());
+els.stageLike.addEventListener("click", () => toggleLike());
 els.stagePrev.addEventListener("click", () => prevTrack());
 els.stageNext.addEventListener("click", () => nextTrack());
 
@@ -565,10 +589,7 @@ els.stageVolume.addEventListener("input", () => {
 els.stageMute.addEventListener("click", () => els.muteBtn.click());
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && document.body.classList.contains("stage-open")) {
-    state.stageDismissed = true;
-    setStage(false);
-  }
+  if (e.key === "Escape" && document.body.classList.contains("stage-open")) setStage(false);
 });
 
 // ---------------------------------------------------------------- theme

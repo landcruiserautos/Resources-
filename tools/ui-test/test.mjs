@@ -118,7 +118,24 @@ check("stage next button changes the track", document.getElementById("stageTitle
 document.getElementById("stageClose").click();
 check("closing the stage brings the paste form back", !document.body.classList.contains("stage-open") && stageEl.hasAttribute("hidden"));
 document.querySelectorAll(".row")[0].click();
-check("dismissed stage stays closed on row click", !document.body.classList.contains("stage-open"));
+check("the stage rises again on the next track", document.body.classList.contains("stage-open"));
+check("ambient backdrop uses the track cover", (document.getElementById("stageAmbient").style.backgroundImage || "").includes("cover-1"), document.getElementById("stageAmbient").style.backgroundImage);
+
+console.log("stage transport mirrors the bottom bar");
+const stageShuffle = document.getElementById("stageShuffle");
+const barShuffle = document.getElementById("shuffleBtn");
+stageShuffle.click();
+check("stage shuffle flips both shuffle buttons", stageShuffle.classList.contains("on") && barShuffle.classList.contains("on"));
+stageShuffle.click();
+check("stage shuffle turns off again", !stageShuffle.classList.contains("on") && !barShuffle.classList.contains("on"));
+const stageRepeat = document.getElementById("stageRepeat");
+stageRepeat.click();
+check("stage repeat mirrors the bar repeat button", stageRepeat.classList.contains("on") && document.getElementById("repeatBtn").classList.contains("on"));
+stageRepeat.click();
+stageRepeat.click();
+const stageLike = document.getElementById("stageLike");
+stageLike.click();
+check("stage like mirrors the heart in the bar", stageLike.classList.contains("liked") && document.getElementById("likeBtn").classList.contains("liked"));
 
 console.log("theme switch");
 const themeBtn = document.getElementById("themeBtn");
