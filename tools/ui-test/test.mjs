@@ -94,6 +94,19 @@ check("card artist is filled", document.getElementById("cardArtist").textContent
 console.log("playing state");
 check("body gets .playing class", document.body.classList.contains("playing"));
 
+console.log("theme switch");
+const themeBtn = document.getElementById("themeBtn");
+check("light theme is the default", document.documentElement.dataset.theme === "light", document.documentElement.dataset.theme);
+check("theme button offers the dark theme", document.getElementById("themeLabel").textContent === "Dark mode", document.getElementById("themeLabel").textContent);
+check("moon glyph shown in light theme", !document.getElementById("themeIconMoon").hasAttribute("hidden") && document.getElementById("themeIconSun").hasAttribute("hidden"));
+themeBtn.click();
+check("switches to dark", document.documentElement.dataset.theme === "dark");
+check("sun glyph shown in dark theme", !document.getElementById("themeIconSun").hasAttribute("hidden") && document.getElementById("themeIconMoon").hasAttribute("hidden"));
+check("label flips to Light mode", document.getElementById("themeLabel").textContent === "Light mode");
+check("aria-label describes the action", themeBtn.getAttribute("aria-label") === "Switch to light theme", themeBtn.getAttribute("aria-label"));
+themeBtn.click();
+check("toggles back to light", document.documentElement.dataset.theme === "light");
+
 console.log("source filter");
 const ytBtn = document.querySelector('.nav-item[data-source="youtube"]');
 const demoBtn = document.querySelector('.nav-item[data-source="demo"]');

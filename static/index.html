@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,6 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
+  <script>
+    /* paint the saved theme before first paint so there is no flash */
+    try { localStorage.getItem("sonora-theme") === "dark" && (document.documentElement.dataset.theme = "dark"); } catch (e) {}
+  </script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%231ed760'/><path d='M40 68V34l30-6v30' stroke='%230b0b0f' stroke-width='7' fill='none' stroke-linecap='round'/><circle cx='35' cy='68' r='7' fill='%230b0b0f'/><circle cx='65' cy='58' r='7' fill='%230b0b0f'/></svg>" />
 </head>
 <body>
@@ -42,6 +46,13 @@
       <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><path d="M3.8 6h.01M3.8 12h.01M3.8 18h.01" stroke-width="2.6"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+        <circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 2.6v2.2M12 19.2v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.4 19.6 6 18M18 6l1.6-1.6"/>
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11Z" fill="currentColor"/>
+      </symbol>
       <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></symbol>
     </defs>
   </svg>
@@ -72,6 +83,16 @@
           <button type="button" class="nav-item" data-source="soundcloud"><span class="src-chip soundcloud"><svg class="ic ic-sm"><use href="#i-radio"/></svg></span><span>SoundCloud</span></button>
           <button type="button" class="nav-item" data-source="demo"><span class="src-chip demo"><svg class="ic ic-sm"><use href="#i-disc"/></svg></span><span>Demo</span></button>
         </nav>
+
+        <div class="side-foot">
+          <button type="button" class="nav-item" id="themeBtn" aria-label="Switch to light theme">
+            <span class="src-chip theme-chip">
+              <svg class="ic ic-sm" id="themeIconSun"><use href="#i-sun"/></svg>
+              <svg class="ic ic-sm" id="themeIconMoon" hidden><use href="#i-moon"/></svg>
+            </span>
+            <span id="themeLabel">Light mode</span>
+          </button>
+        </div>
       </aside>
 
       <!-- ======================= MAIN ======================= -->

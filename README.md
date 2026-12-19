@@ -4,8 +4,9 @@ Paste a link from TikTok, Instagram, YouTube, X or SoundCloud and the audio play
 browser — queue, transport controls, volume, shuffle and repeat included. Four bundled
 demo tracks make the player usable offline.
 
-UI: glass panels over an ambient backdrop, source filtering, keyboard transport, and
-motion that respects `prefers-reduced-motion`.
+UI: light (default) and dark glass themes — switch in the sidebar, the choice is
+remembered — source filtering, keyboard transport, and motion that respects
+`prefers-reduced-motion`.
 
 ![background](static/img/background.jpg)
 

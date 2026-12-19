@@ -43,6 +43,8 @@ const els = {
   clearBtn: $("#clearBtn"),
   cardCover: $("#cardCover"), cardTitle: $("#cardTitle"),
   cardArtist: $("#cardArtist"), cardBar: $("#cardBar"),
+  themeBtn: $("#themeBtn"), themeLabel: $("#themeLabel"),
+  themeIconSun: $("#themeIconSun"), themeIconMoon: $("#themeIconMoon"),
 };
 
 function fmt(sec) {
@@ -476,6 +478,32 @@ document.getElementById("chips").addEventListener("click", (e) => {
   els.input.placeholder = chip.dataset.ph;
   els.input.focus();
 });
+
+// ---------------------------------------------------------------- theme
+const THEME_KEY = "sonora-theme";
+
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.documentElement.style.colorScheme = dark ? "dark" : "light";
+  // the button advertises the theme you'd switch *to*
+  els.themeIconSun.toggleAttribute("hidden", !dark);
+  els.themeIconMoon.toggleAttribute("hidden", dark);
+  els.themeLabel.textContent = dark ? "Light mode" : "Dark mode";
+  els.themeBtn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+}
+
+function storedTheme() {
+  try { return localStorage.getItem(THEME_KEY); } catch { return null; }
+}
+
+els.themeBtn.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  applyTheme(next);
+  try { localStorage.setItem(THEME_KEY, next); } catch {}
+});
+
+applyTheme(storedTheme() === "dark" ? "dark" : "light");
 
 // source filter (sidebar)
 document.querySelectorAll(".nav-item[data-source]").forEach((btn) => {
