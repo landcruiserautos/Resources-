@@ -76,6 +76,39 @@ playBtn.click();
 check("play on an empty queue is a no-op",
   !document.body.classList.contains("playing") && !document.body.classList.contains("stage-open"));
 
+console.log("paste button");
+const extractBtn = document.getElementById("extractBtn");
+const urlInput = document.getElementById("urlInput");
+check("no prefilled example text",
+  !urlInput.getAttribute("placeholder") && !document.getElementById("filterInput").getAttribute("placeholder"),
+  `url="${urlInput.getAttribute("placeholder")}"`);
+check("button offers Paste while the field is empty",
+  extractBtn.classList.contains("is-paste") && extractBtn.querySelector(".btn-label").textContent === "Paste",
+  extractBtn.querySelector(".btn-label").textContent);
+Object.defineProperty(dom.window.navigator, "clipboard", {
+  configurable: true,
+  value: { readText: async () => "https://example.com/pasted-link" },
+});
+extractBtn.click();
+await new Promise((r) => setTimeout(r, 20));
+check("paste fills the field", urlInput.value === "https://example.com/pasted-link", urlInput.value);
+check("it flips to Play once a link is in the field",
+  !extractBtn.classList.contains("is-paste") && extractBtn.querySelector(".btn-label").textContent === "Play");
+check("pasting does not submit on its own", document.querySelectorAll(".row").length === 0);
+urlInput.value = "";
+urlInput.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+check("clearing the field brings Paste back",
+  extractBtn.classList.contains("is-paste") && extractBtn.querySelector(".btn-label").textContent === "Paste");
+Object.defineProperty(dom.window.navigator, "clipboard", {
+  configurable: true,
+  value: { readText: async () => { throw new Error("permission denied"); } },
+});
+extractBtn.click();
+await new Promise((r) => setTimeout(r, 20));
+check("a denied clipboard falls back to a keyboard hint",
+  /ctrl|⌘/i.test(document.getElementById("status").textContent),
+  document.getElementById("status").textContent);
+
 // ---- seed the queue through the real extraction path (network stubbed) ------
 // The app ships no built-in tracks, so the tests add four through the same
 // /api/extract flow a pasted link uses — only the network call is stubbed.
@@ -108,7 +141,6 @@ dom.window.fetch = async (url) => {
   };
 };
 const urlForm = document.getElementById("urlForm");
-const urlInput = document.getElementById("urlInput");
 for (let i = 0; i < SEED.length; i++) {
   urlInput.value = `https://example.com/video/${i + 1}`;
   urlForm.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));

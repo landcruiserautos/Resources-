@@ -458,6 +458,44 @@ els.filterInput.addEventListener("input", () => {
   renderQueue();
 });
 
+// the one button on the right of the field: "Paste" while it is empty, "Play" once
+// a link is in it — so a copied link is one tap away without a second control
+function syncPrimary() {
+  const hasLink = els.input.value.trim().length > 0;
+  els.extractBtn.classList.toggle("is-paste", !hasLink);
+  const label = els.extractBtn.querySelector(".btn-label");
+  if (label && !els.extractBtn.classList.contains("busy")) label.textContent = hasLink ? "Play" : "Paste";
+  els.extractBtn.setAttribute("aria-label", hasLink ? "Play the pasted link" : "Paste a link from the clipboard");
+}
+els.input.addEventListener("input", syncPrimary);
+
+async function pasteFromClipboard() {
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error("clipboard unavailable");
+    const text = (await navigator.clipboard.readText()).trim();
+    if (!text) {
+      setStatus("info", "The clipboard is empty — copy a link first");
+      els.input.focus();
+      return;
+    }
+    els.input.value = text;
+    syncPrimary();
+    els.input.focus();
+    setStatus("ok", "Link pasted — hit Play");
+  } catch {
+    // http, iframe policies, or a denied permission: hand it back to the keyboard
+    els.input.focus();
+    setStatus("info", "Press Ctrl/⌘ + V to paste your link");
+    toast("Press Ctrl/⌘ + V to paste");
+  }
+}
+
+els.extractBtn.addEventListener("click", (e) => {
+  if (els.input.value.trim()) return; // there is a link — let the form submit
+  e.preventDefault();
+  pasteFromClipboard();
+});
+
 // ---------------------------------------------------------------- events: extraction
 els.form.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -497,6 +535,7 @@ els.form.addEventListener("submit", async (e) => {
     setStatus("ok", `Added “${track.title}” — playing now`);
     toast(`Added “${track.title}”`, "ok");
     els.input.value = "";
+    syncPrimary();
     playIndex(state.tracks.length - 1);
   } catch (err) {
     setStatus("err", err.message);
@@ -504,16 +543,17 @@ els.form.addEventListener("submit", async (e) => {
   } finally {
     els.extractBtn.disabled = false;
     els.extractBtn.classList.remove("busy");
-    els.extractBtn.querySelector(".btn-label").textContent = "Play";
+    syncPrimary();
   }
 });
 
 // chips → placeholder preview
 document.getElementById("chips").addEventListener("click", (e) => {
-  const chip = e.target.closest(".chip[data-ph]");
+  const chip = e.target.closest(".chip");
   if (!chip) return;
-  els.input.placeholder = chip.dataset.ph;
+  els.input.placeholder = `Paste a ${chip.textContent.trim()} link`;
   els.input.focus();
+  syncPrimary();
 });
 
 // ---------------------------------------------------------------- stage
@@ -919,6 +959,7 @@ window.addEventListener("keydown", (e) => {
 // ---------------------------------------------------------------- init
 function init() {
   state.tracks = loadExtracted();
+  syncPrimary();
   applyVolume();
   updatePlayUI(false);
   render();

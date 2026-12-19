@@ -413,7 +413,11 @@ body {
 .url-form button:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 12px 28px rgba(30, 215, 96, 0.45); }
 .url-form button:active { transform: scale(0.96); }
 .url-form button:disabled { opacity: 0.65; cursor: wait; transform: none; }
-.url-form button.busy .btn-play-ic { animation: spin 0.9s linear infinite; }
+.url-form button.is-paste { background: var(--glass-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.url-form button.is-paste:hover { background: var(--glass-3, var(--glass-2)); filter: none; box-shadow: inset 0 0 0 1px var(--line-strong, var(--line)); transform: translateY(-1px); }
+.url-form button .btn-paste-ic { display: none; }
+.url-form button.is-paste .btn-play-ic { display: none; }
+.url-form button.is-paste .btn-paste-ic { display: block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* chips */
