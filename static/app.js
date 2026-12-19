@@ -68,6 +68,17 @@ function srcClass(source) {
   return "";
 }
 
+function metaLine(t, fallback = "") {
+  /* "artist · source" with the duplicates and empties removed — a cleaned
+     TikTok link has no artist at all, and must not render " · TikTok". */
+  const artist = String(t.artist || "").trim();
+  const source = String(t.source || "").trim();
+  const parts = [];
+  if (artist) parts.push(artist);
+  if (source && source.toLowerCase() !== artist.toLowerCase()) parts.push(source);
+  return parts.join(" · ") || fallback;
+}
+
 function badgeClass(source) {
   const c = srcClass(source);
   return c ? `badge ${c}` : "badge";
@@ -151,7 +162,7 @@ function renderRows() {
       ${coverFor(t, "r-thumb")}
       <span class="r-text">
         <span class="r-title">${esc(t.title)}</span>
-        <span class="r-artist">${esc(t.artist || "Unknown artist")}</span>
+        <span class="r-artist">${esc(t.artist || "")}</span>
       </span>
       <span class="r-src"><span class="${badgeClass(t.source)}">${esc(t.source || "Web")}</span></span>
       <span class="r-dur">${t.duration ? fmt(t.duration) : "–:––"}</span>
@@ -189,7 +200,7 @@ function renderQueue() {
       ${coverFor(t, "q-cover")}
       <span class="q-meta">
         <span class="q-title">${esc(t.title)}</span>
-        <span class="q-sub">${esc(t.artist || "")} · ${esc(t.source || "")}</span>
+        <span class="q-sub">${esc(metaLine(t))}</span>
       </span>
       <span class="q-eq"><i></i><i></i><i></i></span>
     </div>`;
@@ -201,7 +212,7 @@ function renderMeta() {
   if (!t) return;
   paintCount();
   els.nowTitle.textContent = t.title;
-  els.nowArtist.textContent = t.artist || "Unknown artist";
+  els.nowArtist.textContent = metaLine(t, "Unknown artist");
   // cover
   const img = els.nowCoverImg;
   img.classList.remove("loaded");
@@ -214,7 +225,7 @@ function renderMeta() {
 
   // large artwork card in the right panel
   els.cardTitle.textContent = t.title;
-  els.cardArtist.textContent = t.artist || "Unknown artist";
+  els.cardArtist.textContent = metaLine(t, "Unknown artist");
   const card = els.cardCover;
   card.classList.remove("loaded");
   if (t.cover) {
@@ -546,7 +557,7 @@ els.form.addEventListener("submit", async (e) => {
     const track = {
       id: `x-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
       title: data.title || "Untitled",
-      artist: data.artist || "Unknown artist",
+      artist: data.artist || "",
       source: data.source || "Web",
       duration: data.duration || 0,
       cover: data.thumbnail || null,
@@ -584,7 +595,7 @@ function syncStage() {
   const t = state.tracks[state.index];
   if (!t) return;
   els.stageTitle.textContent = t.title;
-  els.stageMeta.textContent = [t.artist || "Unknown artist", t.source || "Web"].join(" · ");
+  els.stageMeta.textContent = metaLine(t, "Unknown artist");
 
   const img = els.stageArt;
   img.classList.remove("loaded");

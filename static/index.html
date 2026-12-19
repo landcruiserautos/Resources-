@@ -3,12 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sonora</title>
-  <meta name="description" content="Paste a TikTok, Instagram, YouTube, X or SoundCloud link and play its audio in the browser." />
+  <title>Sonora — paste a link, play the audio</title>
+  <meta name="description" content="Sonora is a browser player for links: paste a TikTok, Instagram, YouTube, X or SoundCloud post and listen to its audio. No account, no download." />
+  <link rel="canonical" href="https://sonoraplays.vercel.app/" />
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+  <link rel="icon" href="/static/img/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preload" as="image" href="/static/img/background-light.jpg" fetchpriority="high" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Sonora" />
-  <meta property="og:title" content="Sonora — your links, your soundtrack" />
-  <meta property="og:description" content="Paste a link. Sonora pulls the audio out and puts it in your queue." />
+  <meta property="og:title" content="Sonora — paste a link, play the audio" />
+  <meta property="og:description" content="Paste a TikTok, Instagram, YouTube, X or SoundCloud link and listen to it in the browser. No account, no download." />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:image:alt" content="Sonora on a warm interior backdrop: a frosted glass panel holding a green-to-cyan audio waveform." />
+  <meta name="twitter:title" content="Sonora — paste a link, play the audio" />
+  <meta name="twitter:description" content="Paste a link from TikTok, Instagram, YouTube, X or SoundCloud and listen to it in the browser." />
   <meta property="og:url" content="https://sonoraplays.vercel.app/" />
   <meta property="og:image" content="https://sonoraplays.vercel.app/static/img/og.jpg" />
   <meta property="og:image:width" content="1200" />
@@ -19,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=15" />
+  <link rel="stylesheet" href="/static/styles.css?v=16" />
   <script>
     /* paint the saved theme before first paint so there is no flash */
     try { localStorage.getItem("sonora-theme") === "dark" && (document.documentElement.dataset.theme = "dark"); } catch (e) {}
@@ -137,8 +147,8 @@
         <section class="hero panel">
           <div class="hero-copy">
             <p class="eyebrow">Paste · Extract · Play</p>
-            <h1>Your links,<br /><em>your soundtrack.</em></h1>
-            <p class="sub">Paste a link. Sonora pulls the audio out and puts it in your queue.</p>
+            <h1>Paste a link.<br /><em>Play the audio.</em></h1>
+            <p class="sub">Sonora pulls the audio out of it and puts it in your queue.</p>
           </div>
 
           <form class="url-form" id="urlForm" autocomplete="off">
@@ -252,6 +262,7 @@
           </div>
           <div class="rows" id="rows"></div>
         </section>
+
       </main>
 
       <!-- ======================= RIGHT PANEL ======================= -->
@@ -320,9 +331,166 @@
     </footer>
   </div>
 
+  <div class="page-docs">
+    <section class="info-block" id="how" aria-labelledby="howTitle">
+      <h2 id="howTitle">How it works</h2>
+      <ol class="steps">
+        <li><b>Paste a link</b><span>Any public TikTok, Instagram, YouTube, X or SoundCloud post.</span></li>
+        <li><b>Sonora resolves it</b><span>A server-side yt-dlp resolve turns the post into a direct audio stream.</span></li>
+        <li><b>It plays here</b><span>Standard HTML5 audio: queue, seek, volume, shuffle and repeat, with nothing to install.</span></li>
+      </ol>
+      <p class="info-more"><a href="/about">More about Sonora and its limits</a></p>
+    </section>
+    <section class="info-block" id="faq" aria-labelledby="faqTitle">
+      <h2 id="faqTitle">Questions</h2>
+      <details>
+        <summary>What is Sonora?</summary>
+        <p>Sonora is a web player that turns a public link into audio you can play in the browser. Paste a link from TikTok, Instagram, YouTube, X or SoundCloud and it plays in your queue.</p>
+      </details>
+      <details>
+        <summary>Do I need an account?</summary>
+        <p>No. Paste a link and press play. There is no sign-up, no install and no app to download.</p>
+      </details>
+      <details>
+        <summary>Does it download the file?</summary>
+        <p>No. Sonora resolves the link to a direct audio stream and hands it to the browser's own audio element. Nothing is saved to your device.</p>
+      </details>
+      <details>
+        <summary>Which links work?</summary>
+        <p>Public posts from TikTok, Instagram, YouTube, X and SoundCloud, plus most sites yt-dlp supports. Private, deleted, region-locked or DRM-protected links cannot be resolved.</p>
+      </details>
+      <details>
+        <summary>Is my queue saved?</summary>
+        <p>Yes, in your browser's local storage. The queue never leaves your device and is restored on your next visit.</p>
+      </details>
+      <details>
+        <summary>Why did a link fail?</summary>
+        <p>Because the post is private, deleted or region-locked, or the site changed how it serves audio. The error line above the queue says which.</p>
+      </details>
+    </section>
+    <p class="page-foot">Sonora is free to use and open source — <a href="/about">about, limits and how it works</a> · <a href="https://github.com/landcruiserautos/Resources-">source on GitHub</a></p>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="/static/app.js?v=16"></script>
+  <script src="/static/app.js?v=17"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://sonoraplays.vercel.app/#app",
+      "name": "Sonora",
+      "url": "https://sonoraplays.vercel.app/",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Any modern web browser",
+      "browserRequirements": "JavaScript and HTML5 audio",
+      "description": "A browser player for links: paste a TikTok, Instagram, YouTube, X or SoundCloud post and listen to its audio, without an account or a download.",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "featureList": [
+        "Paste a link and play its audio",
+        "Queue kept in local storage",
+        "Keyboard transport controls",
+        "Light and dark glass themes",
+        "Shuffle, repeat and sleep timer"
+      ],
+      "screenshot": "https://sonoraplays.vercel.app/static/img/og.jpg",
+      "publisher": {
+        "@id": "https://sonoraplays.vercel.app/#org"
+      }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://sonoraplays.vercel.app/#org",
+      "name": "Sonora",
+      "url": "https://sonoraplays.vercel.app/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://sonoraplays.vercel.app/static/img/icon-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": [
+        "https://github.com/landcruiserautos/Resources-"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://sonoraplays.vercel.app/#site",
+      "url": "https://sonoraplays.vercel.app/",
+      "name": "Sonora",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://sonoraplays.vercel.app/#org"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://sonoraplays.vercel.app/#faq",
+      "isPartOf": {
+        "@id": "https://sonoraplays.vercel.app/#site"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is Sonora?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sonora is a web player that turns a public link into audio you can play in the browser. Paste a link from TikTok, Instagram, YouTube, X or SoundCloud and it plays in your queue."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need an account?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Paste a link and press play. There is no sign-up, no install and no app to download."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it download the file?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Sonora resolves the link to a direct audio stream and hands it to the browser's own audio element. Nothing is saved to your device."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which links work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Public posts from TikTok, Instagram, YouTube, X and SoundCloud, plus most sites yt-dlp supports. Private, deleted, region-locked or DRM-protected links cannot be resolved."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is my queue saved?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, in your browser's local storage. The queue never leaves your device and is restored on your next visit."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why did a link fail?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Because the post is private, deleted or region-locked, or the site changed how it serves audio. The error line above the queue says which."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
 </body>
 </html>

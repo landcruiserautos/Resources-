@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Sonora — how link-to-audio works</title>
+  <meta name="description" content="How Sonora turns a TikTok, Instagram, YouTube, X or SoundCloud link into playable audio in the browser, what it cannot resolve, and what happens to your data." />
+  <link rel="canonical" href="https://sonoraplays.vercel.app/about" />
+  <meta name="robots" content="index,follow,max-snippet:-1" />
+  <link rel="icon" href="/static/img/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=16" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Sonora" />
+  <meta property="og:title" content="About Sonora — how link-to-audio works" />
+  <meta property="og:description" content="How Sonora resolves a link to playable audio, what it cannot resolve, and what it does with your data." />
+  <meta property="og:url" content="https://sonoraplays.vercel.app/about" />
+  <meta property="og:image" content="https://sonoraplays.vercel.app/static/img/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://sonoraplays.vercel.app/static/img/og.jpg" />
+  <meta name="theme-color" content="#f4f1ec" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "AboutPage",
+        "@id": "https://sonoraplays.vercel.app/about#page",
+        "url": "https://sonoraplays.vercel.app/about",
+        "name": "About Sonora",
+        "inLanguage": "en",
+        "isPartOf": { "@id": "https://sonoraplays.vercel.app/#site" },
+        "about": { "@id": "https://sonoraplays.vercel.app/#app" },
+        "primaryImageOfPage": "https://sonoraplays.vercel.app/static/img/og.jpg"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://sonoraplays.vercel.app/about#crumbs",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Sonora", "item": "https://sonoraplays.vercel.app/" },
+          { "@type": "ListItem", "position": 2, "name": "About", "item": "https://sonoraplays.vercel.app/about" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="doc-page">
+  <div class="bg" aria-hidden="true"></div>
+
+  <main class="doc">
+    <a class="doc-back" href="/">← Back to the player</a>
+
+    <h1>About <em>Sonora</em></h1>
+    <p class="lede">
+      Sonora plays the audio behind a link. You paste a public post from TikTok,
+      Instagram, YouTube, X or SoundCloud, it resolves that post to a direct audio
+      stream, and the browser plays it — no account, no install, nothing saved to
+      your device.
+    </p>
+
+    <h2>How a link becomes audio</h2>
+    <ol>
+      <li>You paste a link into the player.</li>
+      <li>The link goes to a small FastAPI backend, which asks <b>yt-dlp</b> — the same
+          engine behind most link resolvers — for the post's audio stream and its
+          title, thumbnail and duration.</li>
+      <li>The backend returns a direct audio URL. The browser's own
+          <code>&lt;audio&gt;</code> element plays it, so seeking, volume, shuffle and
+          repeat are browser features, not downloads.</li>
+    </ol>
+    <p>
+      The resolve happens server-side because these platforms block cross-origin
+      requests. A browser tab cannot scrape them directly; a server can.
+    </p>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It does not download files, keep copies, or write media to your device.</li>
+      <li>It does not host or re-upload anyone's audio.</li>
+      <li>It does not require or offer accounts, and it does not send your queue anywhere.</li>
+      <li>It does not run analytics or advertising scripts, and it sets no cookies.</li>
+    </ul>
+
+    <h2>What it cannot resolve</h2>
+    <p>
+      Private, deleted, age-restricted, region-locked or DRM-protected posts are out
+      of reach, and so are links behind a login. Extraction also depends on each
+      platform keeping its public pages readable: when a site changes how it serves
+      audio, the resolver can lag for a while. Those failures are reported as a
+      message above the queue rather than silently.
+    </p>
+
+    <h2>Your data</h2>
+    <p>
+      The queue and the theme choice live in your browser's local storage. Nothing
+      is tied to an identity, because there is no identity. The only thing the server
+      sees is the link you asked it to resolve.
+    </p>
+
+    <div class="panel-note">
+      <p>
+        Sonora is free and open source. The code, including this page, is at
+        <a href="https://github.com/landcruiserautos/Resources-">github.com/landcruiserautos/Resources-</a>.
+        Questions about the player itself are answered on the
+        <a href="/#faq">home page FAQ</a>.
+      </p>
+    </div>
+
+    <p><a href="/">Open the player →</a></p>
+  </main>
+</body>
+</html>
