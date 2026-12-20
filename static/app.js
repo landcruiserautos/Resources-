@@ -208,6 +208,7 @@ function renderQueue() {
 }
 
 function renderMeta() {
+  paintReel();
   const t = state.tracks[state.index];
   if (!t) return;
   paintCount();
@@ -1029,3 +1030,262 @@ function init() {
   setStatus("", "");
 }
 init();
+
+// ---------------------------------------------------------------- capture modes
+// Content recording lives behind URL flags so the product UI stays as designed:
+//   ?reel=1   phone-native frame for shooting vertical video
+//   ?clean=1  landscape with the sidebar, right panel and extras removed
+//   ?safe=1   dashed guide for TikTok's UI-safe band
+// Keys: R reel, C clean, G guide, P poster, Esc exits a capture mode.
+const captureFlags = new URLSearchParams(location.search);
+const captureOn = (key) => captureFlags.has(key) && captureFlags.get(key) !== "0";
+// resolved lazily: renderMeta() runs from init() before this section evaluates
+// var, not let: init() -> renderMeta() -> paintReel() can run before this
+// section is evaluated, and a let/const binding would be in its TDZ there
+var reelEls = null;
+function reelRefs() {
+  if (!reelEls) {
+    reelEls = {
+      cover: $("#reelCover"),
+      title: $("#reelTitle"),
+      meta: $("#reelMeta"),
+      bars: $("#reelBars"),
+      hud: $("#reelHud"),
+    };
+  }
+  return reelEls;
+}
+
+function buildReelBars() {
+  const refs = reelRefs();
+  if (!refs.bars || refs.bars.childElementCount) return;
+  let h = 2166136261;
+  for (let i = 0; i < 24; i++) {
+    h ^= h << 13; h ^= h >>> 17; h ^= h << 5;
+    const bar = document.createElement("i");
+    bar.style.setProperty("--i", i);
+    bar.style.setProperty("--h", (0.25 + ((h >>> 0) % 1000) / 1000 * 0.75).toFixed(3));
+    refs.bars.appendChild(bar);
+  }
+}
+
+function paintReel() {
+  const refs = reelRefs();
+  if (!refs.title) return;
+  const t = state.tracks[state.index];
+  if (!t) {
+    refs.title.textContent = "Paste a link";
+    refs.meta.textContent = "nothing playing yet";
+    refs.cover?.removeAttribute("src");
+    refs.cover?.classList.remove("loaded");
+    return;
+  }
+  refs.title.textContent = t.title;
+  refs.meta.textContent = metaLine(t, "Sonora");
+  if (t.cover && refs.cover) {
+    refs.cover.onload = () => refs.cover.classList.add("loaded");
+    refs.cover.onerror = () => refs.cover.classList.remove("loaded");
+    refs.cover.src = t.cover;
+  } else if (refs.cover) {
+    refs.cover.removeAttribute("src");
+    refs.cover.classList.remove("loaded");
+  }
+}
+
+function setCaptureMode(name, on) {
+  document.body.classList.toggle(name, on);
+  if (name === "reel-mode" && on) buildReelBars();
+  syncGuideButton();
+}
+
+function syncGuideButton() {
+  const btn = $("#reelGuide");
+  if (btn) btn.setAttribute("aria-pressed", String(document.body.classList.contains("show-safe")));
+}
+
+function applyCaptureFlags() {
+  if (captureOn("reel")) setCaptureMode("reel-mode", true);
+  if (captureOn("clean")) setCaptureMode("clean-mode", true);
+  if (captureOn("safe")) setCaptureMode("show-safe", true);
+}
+
+// ---- 9:16 poster (1080x1920 PNG of the current track) ----------------------
+function loadImage(src, cors) {
+  return new Promise((resolve) => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    if (cors) img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function roundedRect(ctx, x, y, w, h, r) {
+  const min = Math.min(w, h) / 2;
+  const radius = Math.min(r, min);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function wrapText(ctx, text, maxWidth, maxLines) {
+  const words = String(text).split(/\s+/);
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+      if (lines.length === maxLines) break;
+    } else {
+      line = next;
+    }
+  }
+  if (line && lines.length < maxLines) lines.push(line);
+  if (lines.length === maxLines) {
+    const last = lines[maxLines - 1];
+    if (ctx.measureText(last).width > maxWidth) {
+      let cut = last;
+      while (cut.length > 4 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1);
+      lines[maxLines - 1] = `${cut.trim()}…`;
+    }
+  }
+  return lines;
+}
+
+async function savePoster() {
+  const t = state.tracks[state.index];
+  if (!t) { toast("Play something first — the poster needs a track."); return; }
+
+  const W = 1080, H = 1920;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) { toast("This browser can't build the poster."); return; }
+
+  try { await document.fonts.ready; } catch { /* keep going with fallbacks */ }
+
+  const backdrop = await loadImage("/static/img/background-light.jpg", true);
+  if (backdrop) {
+    const scale = Math.max(W / backdrop.width, H / backdrop.height);
+    const dw = backdrop.width * scale, dh = backdrop.height * scale;
+    ctx.drawImage(backdrop, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  } else {
+    ctx.fillStyle = "#f2eee7"; ctx.fillRect(0, 0, W, H);
+  }
+
+  const scrim = ctx.createLinearGradient(0, 0, 0, H);
+  scrim.addColorStop(0, "rgba(248, 245, 239, 0.55)");
+  scrim.addColorStop(0.5, "rgba(250, 248, 244, 0.42)");
+  scrim.addColorStop(1, "rgba(246, 243, 237, 0.62)");
+  ctx.fillStyle = scrim; ctx.fillRect(0, 0, W, H);
+
+  // glass panel holding the artwork, kept inside the TikTok-safe band
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.22)"; ctx.shadowBlur = 60; ctx.shadowOffsetY = 18;
+  ctx.fillStyle = "rgba(255,255,255,0.58)";
+  roundedRect(ctx, 60, 190, W - 120, 1180, 56); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 3;
+  roundedRect(ctx, 60, 190, W - 120, 1180, 56); ctx.stroke();
+
+  const artSize = 720, artX = (W - artSize) / 2, artY = 260;
+  const art = t.cover ? await loadImage(t.cover, true) : null;
+  if (art) {
+    ctx.save();
+    roundedRect(ctx, artX, artY, artSize, artSize, 34); ctx.clip();
+    ctx.drawImage(art, artX, artY, artSize, artSize);
+    ctx.restore();
+  } else {
+    // no artwork (or the host blocks CORS): draw the brand meter instead
+    const bars = [0.46, 0.68, 0.86, 0.62, 0.4];
+    const barW = 52, gap = 22;
+    const totalW = bars.length * barW + (bars.length - 1) * gap;
+    const grad = ctx.createLinearGradient(artX, artY, artX + artSize, artY + artSize);
+    grad.addColorStop(0, "#1ed760"); grad.addColorStop(1, "#0ea5e9");
+    ctx.fillStyle = grad;
+    bars.forEach((frac, idx) => {
+      const h = artSize * 0.52 * frac;
+      const x = artX + (artSize - totalW) / 2 + idx * (barW + gap);
+      roundedRect(ctx, x, artY + (artSize - h) / 2, barW, h, barW / 2);
+      ctx.fill();
+    });
+  }
+
+  let cursor = artY + artSize + 86;
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#14161c";
+  ctx.font = '700 62px "Space Grotesk", "Inter", system-ui, sans-serif';
+  for (const line of wrapText(ctx, t.title, W - 220, 2)) {
+    ctx.fillText(line, W / 2, cursor);
+    cursor += 72;
+  }
+  ctx.fillStyle = "rgba(20,22,28,0.66)";
+  ctx.font = '500 34px "Inter", system-ui, sans-serif';
+  ctx.fillText(metaLine(t, "Sonora"), W / 2, cursor + 6);
+
+  ctx.fillStyle = "rgba(20,22,28,0.42)";
+  ctx.font = '600 24px "Inter", system-ui, sans-serif';
+  ctx.fillText("SONORAPLAYS.VERCEL.APP", W / 2, H - 330);
+
+  try {
+    canvas.toBlob((blob) => {
+      if (!blob) { toast("Poster export failed — try another track."); return; }
+      const name = `sonora-${String(t.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "poster"}.png`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast("Poster saved — 1080×1920 PNG.");
+    }, "image/png");
+  } catch {
+    toast("The artwork blocked canvas export — poster skipped.");
+  }
+}
+
+// ---- keyboard + HUD -------------------------------------------------------
+window.addEventListener("keydown", (e) => {
+  const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || "");
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  const body = document.body;
+  const key = e.key.toLowerCase();
+  if (key === "r") setCaptureMode("reel-mode", !body.classList.contains("reel-mode"));
+  else if (key === "c") setCaptureMode("clean-mode", !body.classList.contains("clean-mode"));
+  else if (key === "g") {
+    if (body.classList.contains("reel-mode")) setCaptureMode("show-safe", !body.classList.contains("show-safe"));
+  } else if (key === "p") savePoster();
+  else if (e.key === "Escape" && body.classList.contains("reel-mode")) setCaptureMode("reel-mode", false);
+});
+
+let hudTimer = 0;
+function pokeHud() {
+  const { hud } = reelRefs();
+  if (!hud) return;
+  hud.classList.remove("hidden");
+  clearTimeout(hudTimer);
+  hudTimer = setTimeout(() => hud.classList.add("hidden"), 2600);
+}
+
+function wireCaptureControls() {
+  $("#reelGuide")?.addEventListener("click", () => {
+    setCaptureMode("show-safe", !document.body.classList.contains("show-safe"));
+    pokeHud();
+  });
+  $("#reelPoster")?.addEventListener("click", () => { savePoster(); pokeHud(); });
+  $("#reelExit")?.addEventListener("click", () => setCaptureMode("reel-mode", false));
+  window.addEventListener("pointermove", () => {
+    if (document.body.classList.contains("reel-mode")) pokeHud();
+  }, { passive: true });
+}
+
+applyCaptureFlags();
+wireCaptureControls();
+buildReelBars();
+pokeHud();

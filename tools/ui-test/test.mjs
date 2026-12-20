@@ -505,6 +505,55 @@ check("manifest icon is reachable", iconRes.ok, `${iconRes.status}`);
 const manifestRes = await fetch(`${BASE}/manifest.webmanifest`);
 check("web manifest is served as JSON", manifestRes.ok && /icons/.test(await manifestRes.text()), `${manifestRes.status}`);
 
+// ---- capture modes (?reel / ?clean / ?safe) -------------------------------
+const reelErrors = [];
+const vc2 = new VirtualConsole();
+vc2.on("jsdomError", (e) => reelErrors.push(e.message));
+const reelDom = new JSDOM(html, {
+  url: `${BASE}/?reel=1`,
+  runScripts: "dangerously",
+  resources: "usable",
+  pretendToBeVisual: true,
+  virtualConsole: vc2,
+});
+await new Promise((res) => {
+  if (reelDom.window.document.readyState === "complete") res();
+  else reelDom.window.addEventListener("load", res);
+});
+const rw = reelDom.window, rd = rw.document;
+check("?reel=1 puts the page in reel mode", rd.body.classList.contains("reel-mode"));
+check("reel surface exists and starts empty", rd.getElementById("reelTitle")?.textContent === "Paste a link",
+  rd.getElementById("reelTitle")?.textContent);
+check("reel bars are generated", rd.getElementById("reelBars")?.childElementCount === 24,
+  `${rd.getElementById("reelBars")?.childElementCount} bars`);
+check("reel tag carries the domain", /sonoraplays\.vercel\.app/.test(rd.querySelector(".reel-tag")?.textContent || ""));
+check("poster export is exposed", typeof rw.savePoster === "function");
+check("guide starts hidden", !rd.body.classList.contains("show-safe"));
+rw.dispatchEvent(new rw.KeyboardEvent("keydown", { key: "g" }));
+check("G shows the safe-zone guide", rd.body.classList.contains("show-safe"));
+rw.dispatchEvent(new rw.KeyboardEvent("keydown", { key: "c" }));
+check("C adds clean capture", rd.body.classList.contains("clean-mode"));
+rw.dispatchEvent(new rw.KeyboardEvent("keydown", { key: "Escape" }));
+check("Escape leaves reel mode", !rd.body.classList.contains("reel-mode"));
+check("no errors in the capture-mode page", reelErrors.length === 0, reelErrors.join(" | "));
+reelDom.window.close();
+
+const cleanHtml = await (await fetch(`${BASE}/?clean=1&safe=1`)).text();
+const cleanDom = new JSDOM(cleanHtml.replace(/<link[^>]*fonts\.(googleapis|gstatic)[^>]*>/g, ""), {
+  url: `${BASE}/?clean=1&safe=1`,
+  runScripts: "dangerously",
+  resources: "usable",
+  pretendToBeVisual: true,
+});
+await new Promise((res) => {
+  if (cleanDom.window.document.readyState === "complete") res();
+  else cleanDom.window.addEventListener("load", res);
+});
+check("?clean=1 and ?safe=1 apply both flags",
+  cleanDom.window.document.body.classList.contains("clean-mode")
+  && cleanDom.window.document.body.classList.contains("show-safe"));
+cleanDom.window.close();
+
 check("no page errors after interaction", pageErrors.length === 0, pageErrors.join(" | "));
 
 if (failures) {
