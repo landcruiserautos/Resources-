@@ -87,3 +87,19 @@ Ignore view counts on single posts. Two weeks is the shortest window where a sig
 | `assets/brand/banner.png`, `pfp.png` | Untouched originals |
 
 TikTok has no profile banner. The cover grid of your videos *is* the banner, so those nine thumbnails matter more than any header image.
+
+## 9. Recording with the capture modes
+
+The app has three capture modes so a take doesn't need CapCut compositing.
+
+| URL | What it does | Key |
+|---|---|---|
+| `?reel=1` | Phone-native frame: artwork, title, meta line, animated meter, domain tag. Nothing else on screen. | `R` toggles |
+| `?clean=1` | Landscape with sidebar, right panel and footer extras hidden, hero and queue scaled up. | `C` toggles |
+| `?safe=1` | Dashed guide for TikTok's UI-safe band (add it with `G` inside reel mode). | `G` |
+
+`P` saves a 1080×1920 poster PNG of the current track. `Esc` leaves reel mode.
+
+**Why the guide sits where it does.** On a 1080×1920 frame TikTok covers roughly the top 250px (tabs), the bottom 600px (username, caption, sound line) and ~150px down the right edge (like/comment/share). The clear band is about y 250–1300, x 120–860 — a little above and left of centre. Reel mode centres its content inside that band, so nothing important lands under the interface.
+
+**Poster caveat.** Artwork is drawn when the image host allows cross-origin reads. TikTok and YouTube CDNs often don't, and then the poster falls back to the brand meter instead of the cover — still a clean card, just not the real artwork.

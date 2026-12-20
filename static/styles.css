@@ -1697,3 +1697,175 @@ body.playing .player {
   border: 1px solid var(--line-soft); border-radius: var(--r-panel);
   background: var(--glass-2);
 }
+
+/* ==========================================================================
+   capture modes — content recording, not app chrome
+   reel:  ?reel=1  (or R)  phone-native 1080x1920 frame, nothing else on screen
+   clean: ?clean=1 (or C)  landscape with sidebar, right panel and extras gone
+   guide: ?safe=1  (or G)  dashed box for TikTok's UI-safe band
+   The safe band on 1080x1920 is roughly x 120-860, y 250-1300: the platform
+   owns the top tabs, the bottom caption/sound lines and the right button column.
+   ========================================================================== */
+.reel { display: none; }
+
+body.reel-mode .app,
+body.reel-mode .page-docs,
+body.reel-mode .toast,
+body.reel-mode .doc { display: none !important; }
+
+body.reel-mode .reel {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  padding: 12vh 8vw 0;
+}
+.reel-stack {
+  display: grid;
+  justify-items: center;
+  gap: clamp(12px, 2.6vh, 26px);
+  text-align: center;
+  margin-top: max(0px, 4vh);
+}
+.reel-art {
+  position: relative;
+  width: min(76vw, 44vh);
+  aspect-ratio: 1 / 1;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--glass-2);
+  border: 1px solid var(--line);
+  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.55), var(--rim-light);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.reel-art img {
+  width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity 320ms var(--ease-out);
+}
+.reel-art img.loaded { opacity: 1; }
+.reel-glyph {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  font-size: clamp(38px, 9vw, 68px);
+  color: var(--muted-2);
+  pointer-events: none;
+}
+.reel-title {
+  font-family: var(--display);
+  font-size: clamp(22px, 5.6vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  max-width: 86%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: balance;
+}
+.reel-meta {
+  font-size: clamp(12px, 2.8vw, 17px);
+  color: var(--muted);
+  letter-spacing: 0.01em;
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reel-bars {
+  display: flex; align-items: center; justify-content: center;
+  gap: 5px;
+  height: 52px;
+}
+.reel-bars i {
+  width: 4px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--accent), #0ea5e9);
+  height: calc(8px + 34px * var(--h));
+  transform-origin: center;
+  opacity: 0.5;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+body.playing .reel-bars i {
+  opacity: 0.95;
+  animation: reel-bounce 1.15s var(--ease-io) infinite alternate;
+  animation-delay: calc(var(--i) * -86ms);
+}
+@keyframes reel-bounce {
+  from { transform: scaleY(0.34); }
+  to   { transform: scaleY(1); }
+}
+.reel-tag {
+  font-size: clamp(9px, 2.2vw, 12px);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+/* HUD: only while setting up; it fades away so it never lands in a take */
+.reel-hud { display: none; }
+body.reel-mode .reel-hud {
+  display: flex; gap: 8px;
+  position: fixed; left: 50%; bottom: max(16px, 3.5vh);
+  transform: translateX(-50%);
+  z-index: 7;
+  transition: opacity 260ms var(--ease-out);
+}
+.reel-hud.hidden { opacity: 0; pointer-events: none; }
+.reel-hud button {
+  font: inherit; font-size: 12px; font-weight: 500;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(18, 20, 26, 0.6);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.reel-hud button:hover { background: rgba(18, 20, 26, 0.82); }
+.reel-hud button[aria-pressed="true"] {
+  border-color: rgba(30, 215, 96, 0.6);
+  color: var(--accent-text);
+}
+
+/* safe-zone guide */
+.safe-guide { display: none; }
+body.show-safe .safe-guide {
+  display: block;
+  position: fixed;
+  left: 11.1%; right: 20.4%;
+  top: 13%; bottom: 32.3%;
+  border: 1.5px dashed rgba(30, 215, 96, 0.8);
+  border-radius: 18px;
+  z-index: 6;
+  pointer-events: none;
+}
+body.show-safe .safe-guide span {
+  position: absolute; top: -12px; left: 14px;
+  font-size: 10.5px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-text);
+  background: rgba(10, 10, 13, 0.62);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+/* clean landscape capture */
+body.clean-mode .sidebar,
+body.clean-mode .rightbar,
+body.clean-mode .page-docs,
+body.clean-mode .extra,
+body.clean-mode .toast { display: none !important; }
+body.clean-mode .body { grid-template-columns: minmax(0, 1fr); }
+body.clean-mode .main { padding: 26px 30px 20px; gap: 18px; }
+body.clean-mode .hero { max-height: none; padding: 34px 36px 30px; }
+body.clean-mode .hero h1 { font-size: clamp(32px, 3.8vw, 58px); }
+body.clean-mode .hero .sub { font-size: 15px; }
+body.clean-mode .col-head { display: none; }
+body.clean-mode .player { grid-template-columns: minmax(220px, 1fr) minmax(320px, 1.6fr) 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.playing .reel-bars i { animation: none; }
+}

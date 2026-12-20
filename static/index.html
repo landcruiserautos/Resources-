@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=16" />
+  <link rel="stylesheet" href="/static/styles.css?v=17" />
   <script>
     /* paint the saved theme before first paint so there is no flash */
     try { localStorage.getItem("sonora-theme") === "dark" && (document.documentElement.dataset.theme = "dark"); } catch (e) {}
@@ -372,10 +372,30 @@
     <p class="page-foot">Sonora is free to use and open source — <a href="/about">about, limits and how it works</a> · <a href="https://github.com/landcruiserautos/Resources-">source on GitHub</a></p>
   </div>
 
+  <!-- capture surface: ?reel=1 (or press R) renders this instead of the app -->
+  <section class="reel" id="reel" aria-hidden="true">
+    <div class="reel-stack">
+      <div class="reel-art">
+        <img id="reelCover" alt="" />
+        <span class="reel-glyph" aria-hidden="true">♪</span>
+      </div>
+      <h2 class="reel-title" id="reelTitle">Paste a link</h2>
+      <p class="reel-meta" id="reelMeta">nothing playing yet</p>
+      <div class="reel-bars" id="reelBars" aria-hidden="true"></div>
+      <p class="reel-tag">sonoraplays.vercel.app</p>
+    </div>
+    <div class="safe-guide" aria-hidden="true"><span>TikTok safe area</span></div>
+    <div class="reel-hud" id="reelHud">
+      <button type="button" id="reelGuide">Safe guide</button>
+      <button type="button" id="reelPoster">Save poster</button>
+      <button type="button" id="reelExit">Exit</button>
+    </div>
+  </section>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="/static/app.js?v=17"></script>
+  <script src="/static/app.js?v=18"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
