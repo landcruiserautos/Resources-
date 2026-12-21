@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Offline checks for the YouTube bot-check fallback.
+
+The DOM suite in tools/ui-test talks to a live server and never touches the
+network, so it cannot exercise this. Everything here runs against fakes:
+no YouTube, no internet, no yt-dlp downloads.
+
+    .venv/bin/python tools/api-test/youtube-fallback.py
+"""
+
+import asyncio
+import base64
+import os
+import pathlib
+import sys
+import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+
+import httpx  # noqa: E402
+import yt_dlp  # noqa: E402
+
+import server as S  # noqa: E402
+
+FAILED = []
+
+
+def check(name, ok, detail=""):
+    print(("  \u2713 " if ok else "  \u2717 ") + name + ("" if ok else f"  -> {detail}"))
+    if not ok:
+        FAILED.append(name)
+
+
+BLOCKED = "ERROR: [youtube] nn5PgeXMq8w: Sign in to confirm you\u2019re not a bot."
+
+
+def fake_ydl(behaviour):
+    """A YoutubeDL stand-in; `behaviour(client)` returns info or raises."""
+    calls = []
+
+    class Fake:
+        def __init__(self, opts):
+            self.opts = opts
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def extract_info(self, url, download=False):
+            client = self.opts.get("extractor_args", {}).get("youtube", {}).get("player_client", ["default"])
+            calls.append(client)
+            return behaviour(client)
+
+    return Fake, calls
+
+
+def blocked_info(client):
+    raise yt_dlp.utils.DownloadError(BLOCKED)
+
+
+def ok_on_tv(client):
+    if client == ["tv"]:
+        return {
+            "formats": [{"url": "https://rr1---sn.a.googlevideo.com/x", "acodec": "mp4a",
+                         "ext": "m4a", "protocol": "https"}],
+            "webpage_url": "https://www.youtube.com/watch?v=abc",
+            "title": "Test",
+        }
+    raise yt_dlp.utils.DownloadError(BLOCKED)
+
+
+async def run():
+    transport = httpx.ASGITransport(app=S.app)
+
+    # ---- message classification --------------------------------------------
+    check("bot check is recognised", S._looks_blocked(BLOCKED))
+    check("a private video is not a bot check",
+          not S._looks_blocked("ERROR: Private video. Sign in if you've been granted access"))
+    check("YouTube hosts are recognised",
+          S._is_youtube("https://www.youtube.com/watch?v=a")
+          and S._is_youtube("https://youtu.be/a")
+          and not S._is_youtube("https://www.tiktok.com/@a/video/1"))
+
+    # ---- the cookie jar comes from the environment --------------------------
+    jar = "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tx\n"
+    for label, blob in (("raw", jar), ("base64", base64.b64encode(jar.encode()).decode())):
+        os.environ["YT_COOKIES"] = blob
+        path = S._cookies_path()
+        check(f"YT_COOKIES ({label}) becomes a cookie file",
+              bool(path) and "SID" in pathlib.Path(path).read_text(), path)
+    os.environ["YT_COOKIES"] = "not a cookie jar"
+    check("a junk YT_COOKIES value is ignored instead of crashing", S._cookies_path() is None)
+    del os.environ["YT_COOKIES"]
+
+    async with httpx.AsyncClient(transport=transport, base_url="http://local") as client:
+        # ---- every client blocked ------------------------------------------
+        Fake, calls = fake_ydl(blocked_info)
+        S.yt_dlp.YoutubeDL = Fake
+        S._yt_client_hit = 0
+        r = await client.get("/api/extract", params={"url": "https://www.youtube.com/watch?v=nn5PgeXMq8w"})
+        check("every YouTube client is tried before giving up",
+              len(calls) == len(S.YT_CLIENTS), calls)
+        check("the status is 422, not a crash", r.status_code == 422, r.status_code)
+        check("the message names the real cause and the fix",
+              "bot" in r.json()["detail"] and "YT_COOKIES" in r.json()["detail"], r.json()["detail"][:80])
+
+        # ---- the fallback wins, and is remembered ---------------------------
+        Fake, calls = fake_ydl(ok_on_tv)
+        S.yt_dlp.YoutubeDL = Fake
+        S._yt_client_hit = 0
+        ok = await client.get("/api/extract", params={"url": "https://www.youtube.com/watch?v=abc"})
+        check("a client that answers rescues the link", ok.status_code == 200, ok.status_code)
+        check("the winning client is remembered", S._yt_client_hit == 1, S._yt_client_hit)
+        calls.clear()
+        again = await client.get("/api/extract", params={"url": "https://www.youtube.com/watch?v=abc"})
+        check("the next request goes straight to it, one extraction",
+              len(calls) == 1 and calls[0] == ["tv"], calls)
+        check("resolved audio is routed through the IP-safe proxy",
+              again.json()["requires_proxy"] is True and "/api/stream?" in again.json()["proxy_url"])
+
+        # ---- other platforms never retry -----------------------------------
+        Fake, calls = fake_ydl(blocked_info)
+        S.yt_dlp.YoutubeDL = Fake
+        again = await client.get("/api/extract", params={"url": "https://www.tiktok.com/@a/video/1"})
+        check("a non-YouTube failure is an answer, not a retry", len(calls) == 1, calls)
+
+
+try:
+    asyncio.run(run())
+finally:
+    for name in ("sonora-cookies.txt",):
+        p = os.path.join(tempfile.gettempdir(), name)
+        if os.path.exists(p):
+            os.remove(p)
+
+print()
+if FAILED:
+    print(f"{len(FAILED)} check(s) FAILED")
+    sys.exit(1)
+print("All fallback checks passed \u2705")
