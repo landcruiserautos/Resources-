@@ -1907,25 +1907,3 @@ body.reel-mode .reel-art .media-video.on { object-fit: cover; }
 .side-link .side-link-out .ic { width: 11px; height: 11px; }
 .side-link:hover .side-link-out { opacity: 0.9; }
 html.side-collapsed .side-link .side-link-out { display: none; }
-
-/* real page footer — plain, because it sits under the glass panels */
-.site-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 18px;
-  padding: 4px 6px 0;
-  font-size: 12.5px;
-  color: var(--muted-2);
-}
-.site-foot a {
-  color: var(--muted);
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
-}
-.site-foot a:hover { color: var(--accent-text); border-bottom-color: currentColor; }
-@media (max-width: 560px) {
-  .site-foot { justify-content: flex-start; }
-}

@@ -514,9 +514,8 @@ const ldJson = JSON.parse(document.querySelector('script[type="application/ld+js
 const org = ldJson["@graph"].find((n) => n["@type"] === "Organization");
 check("structured data names the account as the same entity",
   !!org && (org.sameAs || []).includes("https://www.tiktok.com/@sonoraplays"));
-check("the page has a real footer with the account",
-  !!document.querySelector(".site-foot a[href*='tiktok.com/@sonoraplays']")
-  && !document.querySelector(".site-foot").closest(".shell"));
+check("the site footer carries the account, inside the page column",
+  !!document.querySelector(".page-docs .page-foot a[href*='tiktok.com/@sonoraplays']"));
 check("/about credits the account",
   /tiktok\.com\/@sonoraplays/.test(aboutHtml));
 
