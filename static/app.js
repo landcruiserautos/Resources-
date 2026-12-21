@@ -253,6 +253,7 @@ function render() {
 function playIndex(i, { autoplay = true } = {}) {
   if (!state.tracks.length) return;
   state.index = ((i % state.tracks.length) + state.tracks.length) % state.tracks.length;
+  if (watchActive()) exitWatch();
   const t = state.tracks[state.index];
   delete audio.dataset.proxyTried;
   audio.src = t.forceProxy && t.audioProxy ? t.audioProxy : t.audio;
@@ -279,6 +280,8 @@ function playIndex(i, { autoplay = true } = {}) {
 }
 
 function togglePlay() {
+  // the embed owns the sound; resuming our element would double it
+  if (watchActive()) { toast("Watch mode: use the platform's player controls."); return; }
   buzz(10);
   if (!audio.src) { playIndex(state.index); return; }
   if (audio.paused) {
@@ -531,6 +534,9 @@ function syncPrimary() {
   const label = els.extractBtn.querySelector(".btn-label");
   if (label && !els.extractBtn.classList.contains("busy")) label.textContent = hasLink ? "Play" : "Paste";
   els.extractBtn.setAttribute("aria-label", hasLink ? "Play the pasted link" : "Paste a link from the clipboard");
+  // Watch mode only exists when the link actually has a platform player
+  const hint = document.getElementById("watchBtn");
+  if (hint) hint.toggleAttribute("hidden", !watchTarget(els.input.value));
 }
 els.input.addEventListener("input", syncPrimary);
 
@@ -605,8 +611,15 @@ els.form.addEventListener("submit", async (e) => {
     syncPrimary();
     playIndex(state.tracks.length - 1);
   } catch (err) {
-    setStatus("err", err.message);
-    toast(err.message, "err");
+    // if the platform has a player, the failure has an answer the user can act on
+    const embeddable = watchTarget(url);
+    if (embeddable) {
+      setStatus("err", `${err.message} Watch mode can still play this one.`);
+      toast(`Couldn't extract it — but the ${embeddable.label} player can play it.`, "err");
+    } else {
+      setStatus("err", err.message);
+      toast(err.message, "err");
+    }
   } finally {
     els.extractBtn.disabled = false;
     els.extractBtn.classList.remove("busy");
@@ -627,6 +640,11 @@ document.getElementById("chips").addEventListener("click", (e) => {
 function syncStage() {
   const t = state.tracks[state.index];
   if (!t) return;
+  // in Watch mode the stage names the platform player, not a queue track
+  if (watchActive()) {
+    renderWave(t);
+    return;
+  }
   els.stageTitle.textContent = t.title;
   els.stageMeta.textContent = metaLine(t, "Unknown artist");
 
@@ -715,6 +733,8 @@ function setFocus(on) {
 function setStage(open) {
   // leaving the stage always leaves focus mode with it
   if (!open && document.body.classList.contains("focus-mode")) setFocus(false);
+  // ...and always stops the platform player, which otherwise keeps playing
+  if (!open) exitWatch();
   document.body.classList.toggle("stage-open", open);
   paintVideoSurfaces();
   els.stage.toggleAttribute("hidden", !open);
@@ -760,6 +780,7 @@ els.stageMute.addEventListener("click", () => els.muteBtn.click());
 
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
+  if (watchActive()) { exitWatch(); setStage(false); return; }
   if (document.body.classList.contains("focus-mode")) setFocus(false);
   else if (document.body.classList.contains("stage-open")) setStage(false);
 });
@@ -1513,3 +1534,149 @@ audio.addEventListener("timeupdate", () => {
     });
   });
 })();
+
+// ---------------------------------------------------------------- watch mode
+// TikTok answers our server with statusCode 10204 inside its own page JSON, and
+// YouTube bot-checks it. Their embed players load from the *viewer's* IP, so for
+// those links Watch mode hands the picture to the platform and stops pretending
+// we control it: an iframe cannot be seeked, muted or measured from here.
+function watchTarget(rawUrl) {
+  const text = String(rawUrl || "").trim();
+  if (!/^https?:\/\//i.test(text)) return null;
+  let url;
+  try { url = new URL(text); } catch { return null; }
+  const host = url.hostname.replace(/^www\./i, "").toLowerCase();
+  const path = url.pathname;
+
+  // YouTube — watch?v=, youtu.be/, /shorts/, /live/, /embed/
+  if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com" || host === "youtu.be") {
+    let id = "";
+    if (host === "youtu.be") id = path.slice(1).split("/")[0];
+    if (!id) id = url.searchParams.get("v") || "";
+    if (!id) {
+      const m = path.match(/\/(?:shorts|live|embed|v)\/([A-Za-z0-9_-]{6,})/);
+      if (m) id = m[1];
+    }
+    if (!/^[A-Za-z0-9_-]{6,}$/.test(id)) return null;
+    const rawStart = url.searchParams.get("t") || url.searchParams.get("start") || "";
+    const secs = parseInt(String(rawStart).replace(/s$/i, ""), 10);
+    const q = new URLSearchParams({ rel: "0", modestbranding: "1" });
+    if (Number.isFinite(secs) && secs > 0) q.set("start", String(secs));
+    // nocookie: same player, no advertising cookie until the viewer interacts
+    return { kind: "video", label: "YouTube", src: `https://www.youtube-nocookie.com/embed/${id}?${q}` };
+  }
+
+  // TikTok — /@user/video/ID
+  if (host === "tiktok.com" || host.endsWith(".tiktok.com")) {
+    const m = path.match(/\/video\/(\d{6,})/);
+    if (!m) return null;
+    return { kind: "short", label: "TikTok", src: `https://www.tiktok.com/embed/v2/${m[1]}` };
+  }
+
+  // Instagram — /p/, /reel/, /tv/
+  if (host === "instagram.com" || host.endsWith(".instagram.com")) {
+    const m = path.match(/\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
+    if (!m) return null;
+    const kind = m[1] === "p" ? "video" : "short";
+    return { kind, label: "Instagram", src: `https://www.instagram.com/${m[1]}/${m[2]}/embed/` };
+  }
+
+  // Vimeo — /ID and /ID/hash
+  if (host === "vimeo.com") {
+    const parts = path.split("/").filter(Boolean);
+    if (!parts.length || !/^\d{6,}$/.test(parts[0])) return null;
+    const hash = parts[1] && /^[A-Za-z0-9]+$/.test(parts[1]) ? `?h=${parts[1]}` : "";
+    return { kind: "video", label: "Vimeo", src: `https://player.vimeo.com/video/${parts[0]}${hash}` };
+  }
+
+  // SoundCloud — its player takes the page URL, which is what we already have
+  if (host === "soundcloud.com" || host === "m.soundcloud.com") {
+    const q = new URLSearchParams({
+      url: text, color: "#1ed760", auto_play: "true",
+      hide_related: "true", show_comments: "false", show_teaser: "false",
+    });
+    return { kind: "audio", label: "SoundCloud", src: `https://w.soundcloud.com/player/?${q}` };
+  }
+
+  // Facebook — the plugin endpoint takes any public video URL
+  if (host === "facebook.com" || host === "m.facebook.com" || host === "fb.watch") {
+    const q = new URLSearchParams({
+      href: text, show_text: "false", width: "560", height: "315", autoplay: "true",
+    });
+    return { kind: "video", label: "Facebook", src: `https://www.facebook.com/plugins/video.php?${q}` };
+  }
+
+  return null;
+}
+
+var watchUrl = "";
+
+function watchRefs() {
+  return {
+    frame: document.getElementById("stageEmbed"),
+    hint: document.getElementById("watchBtn"),
+    open: document.getElementById("watchOpen"),
+    note: document.getElementById("watchNote"),
+    exit: document.getElementById("watchExit"),
+  };
+}
+
+function watchActive() {
+  return document.body.classList.contains("watch-mode");
+}
+
+function enterWatch(rawUrl) {
+  const target = watchTarget(rawUrl);
+  const refs = watchRefs();
+  if (!target || !refs.frame) {
+    if (!target) toast("That link has no platform player to embed.", "err");
+    return false;
+  }
+  watchUrl = String(rawUrl).trim();
+  refs.frame.src = target.src;
+  refs.frame.title = `${target.label} player`;
+  refs.frame.hidden = false;
+  document.body.classList.add("watch-mode");
+  if (refs.note) refs.note.hidden = false;
+  // some platforms refuse their own embed without a page referer: always offer the way out
+  if (refs.open) refs.open.href = watchUrl;
+  // the embed owns the sound: our element must never play over it
+  try { audio.pause(); } catch { /* nothing playing */ }
+  watchDeadVideo();
+  setStage(true);
+  els.stageTitle.textContent = `Watching on ${target.label}`;
+  els.stageMeta.textContent = watchUrl.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 64);
+  setStatus("info", `Playing in the ${target.label} player — the platform owns the sound.`);
+  return true;
+}
+
+// our own video surface is meaningless under an embed
+function watchDeadVideo() {
+  ["stageVideo", "reelVideo"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    try { el.pause(); } catch { /* ignore */ }
+    el.removeAttribute("src");
+    el.classList.remove("on");
+  });
+}
+
+function exitWatch() {
+  const refs = watchRefs();
+  if (!watchActive()) return false;
+  if (refs.frame) {
+    // about:blank is what actually stops the platform's playback
+    refs.frame.src = "about:blank";
+    refs.frame.hidden = true;
+  }
+  document.body.classList.remove("watch-mode");
+  if (refs.note) refs.note.hidden = true;
+  watchUrl = "";
+  paintVideoSurfaces();
+  return true;
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#watchBtn")) enterWatch(els.input.value);
+  else if (e.target.closest("#watchExit")) { exitWatch(); setStage(false); }
+});

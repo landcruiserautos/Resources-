@@ -137,6 +137,40 @@ difference between TikTok working and not.
 If a platform breaks after a site change, the order is: check that JSON, update
 the yt-dlp pin, redeploy. Extractor fixes land upstream in days.
 
+## Watch mode (watch an embed when the server is refused)
+
+Some links cannot be extracted from a datacenter at all, so Watch mode hands the
+picture to the platform: the embed loads from the **viewer's** IP, which is not
+blocked. Paste a link, and a *Watch in the platform player* button appears when
+the link has one.
+
+| Pasted link | Loaded player |
+| --- | --- |
+| `youtube.com/watch?v=`, `youtu.be/`, `/shorts/` | `youtube-nocookie.com/embed/ID` (keeps `t=`/`start=`) |
+| `tiktok.com/@user/video/ID` | `tiktok.com/embed/v2/ID` |
+| `instagram.com/p|reel|tv/CODE` | `instagram.com/…/embed/` |
+| `vimeo.com/ID` (and `/ID/hash`) | `player.vimeo.com/video/ID` |
+| `soundcloud.com/…` | `w.soundcloud.com/player/?url=…` |
+| `facebook.com/…`, `fb.watch/…` | `facebook.com/plugins/video.php` |
+
+The frame is built by us, never from pasted HTML: fixed hosts, `sandbox`, `allow`,
+`referrerpolicy` and `loading` set in markup. Add a host by adding a rule to
+`watchTarget()` and a test to the suite — nothing else takes user input as markup.
+
+**What Watch mode costs** — and why it is a separate mode, not the player:
+
+- the platform owns seek, volume and the sound; our transport is hidden, not greyed
+  out, because a cross-origin iframe cannot be controlled or measured
+- our `<audio>` is paused on entry and cannot resume while watching (no double audio)
+- leaving the stage, pressing Esc or starting another track stops the embed (the
+  frame is pointed at `about:blank`, which actually ends playback)
+- the `P` poster export cannot capture an iframe, so Watch mode is not a way to
+  make posters
+
+TikTok's embed endpoint answers 400 to a request without a browser referer, which
+means it cannot be verified from a script — the note always carries an *Open on
+the platform* link for exactly that case.
+
 ## TikTok and YouTube judge the IP — the honest situation
 
 Both platforms refuse Vercel's datacenter IPs, and this is measured, not assumed.

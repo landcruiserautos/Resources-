@@ -1932,3 +1932,91 @@ html.side-collapsed .side-link .side-link-out { display: none; }
   vertical-align: -2px;
   margin-right: 5px;
 }
+
+/* ---------------- watch mode: the platform owns the picture ---------------- */
+/* TikTok answers our server with statusCode 10204 and YouTube bot-checks it, so
+   for those links the embed loads from the viewer's IP instead. The price is the
+   transport: an iframe cannot be seeked, muted or measured from here. */
+.watch-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 7px 13px 7px 10px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent-dim);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(30, 215, 96, 0.3);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.watch-hint[hidden] { display: none; }
+.watch-hint .ic { width: 12px; height: 12px; }
+.watch-hint:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px rgba(30, 215, 96, 0.5); }
+.watch-hint:active { transform: translateY(0) scale(0.98); }
+
+.stage-embed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #05070a;
+  z-index: 2;
+}
+.stage-embed[hidden] { display: none; }
+
+/* the platform's picture is not ours to tint */
+body.watch-mode .stage-glow,
+body.watch-mode .stage-art img,
+body.watch-mode .stage-art .cover-fallback,
+body.watch-mode .stage-art .media-video { opacity: 0; visibility: hidden; }
+body.watch-mode .stage-progress,
+body.watch-mode .stage-transport { display: none; }
+
+.watch-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin: 2px 0 0;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  background: var(--glass-2);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.watch-note[hidden] { display: none; }
+.watch-exit {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.watch-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.watch-note a {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+.watch-note a:hover { border-bottom-color: currentColor; }

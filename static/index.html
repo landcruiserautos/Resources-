@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=21" />
+  <link rel="stylesheet" href="/static/styles.css?v=22" />
   <script>
     /* paint the saved theme before first paint so there is no flash */
     try { localStorage.getItem("sonora-theme") === "dark" && (document.documentElement.dataset.theme = "dark"); } catch (e) {}
@@ -172,6 +172,11 @@
             </button>
           </form>
 
+          <button type="button" class="watch-hint" id="watchBtn" hidden>
+            <svg class="ic"><use href="#i-play"/></svg>
+            <span>Watch in the platform player</span>
+          </button>
+
           <div class="chips" id="chips">
             <button type="button" class="chip tiktok"><span class="chip-ic"><svg class="ic"><use href="#i-mic"/></svg></span>TikTok</button>
             <button type="button" class="chip instagram"><span class="chip-ic"><svg class="ic"><use href="#i-compass"/></svg></span>Instagram</button>
@@ -192,6 +197,10 @@
             <div class="stage-art">
               <img id="stageArt" alt="" referrerpolicy="no-referrer" />
               <video id="stageVideo" class="media-video" playsinline muted preload="none"></video>
+              <iframe id="stageEmbed" class="stage-embed" hidden title="Platform player"
+                      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                      allowfullscreen referrerpolicy="strict-origin-when-cross-origin"
+                      sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"></iframe>
               <span class="cover-fallback" aria-hidden="true">♪</span>
               <div class="stage-glow" aria-hidden="true"></div>
             </div>
@@ -231,6 +240,14 @@
                 </div>
                 <span class="time" id="stageRem">-0:00</span>
               </div>
+
+              <p class="watch-note" id="watchNote" hidden>
+                <span>Playing in the platform's player — seek, volume and the sound are theirs.</span>
+                <span class="watch-actions">
+                  <a id="watchOpen" href="#" target="_blank" rel="noopener noreferrer">Open on the platform ↗</a>
+                  <button type="button" id="watchExit" class="watch-exit">Leave Watch mode</button>
+                </span>
+              </p>
 
               <div class="stage-transport">
                 <button class="icon-btn" id="stageShuffle" type="button" aria-label="Shuffle" title="Shuffle">
@@ -407,7 +424,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="/static/app.js?v=23"></script>
+  <script src="/static/app.js?v=24"></script>
 
   <script type="application/ld+json">
 {
