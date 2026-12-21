@@ -1193,6 +1193,9 @@ function wrapText(ctx, text, maxWidth, maxLines) {
   return lines;
 }
 
+// the same mark the sidebar uses, in 24x24 canvas units
+const TIKTOK_MARK = "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z";
+
 async function savePoster() {
   const t = state.tracks[state.index];
   if (!t) { toast("Play something first — the poster needs a track."); return; }
@@ -1270,9 +1273,30 @@ async function savePoster() {
 
   // the handle rides along on every exported frame: TikTok only allows bio links
   // after 1,000 followers, so the poster is the growth loop, not a caption link
-  ctx.fillStyle = "rgba(20,22,28,0.30)";
+  // mark + handle as one centred lockup, so the frame still reads at thumbnail size
+  const handle = "@sonoraplays";
+  const handleY = H - 292;
+  ctx.fillStyle = "rgba(20,22,28,0.34)";
   ctx.font = '600 22px "Inter", system-ui, sans-serif';
-  ctx.fillText("@sonoraplays", W / 2, H - 292);
+  // the glyph sits in a 24-unit box but only fills 21.4 of it, so the lockup is
+  // laid out on the ink, not the box — otherwise the gap looks 2.6 units wide
+  const markH = 19;                 // matches the cap height of the 22px handle
+  const markW = markH * (21.4 / 24); // the glyph's ink is 21.4 of its 24-unit box
+  const markGap = 8;
+  const textW = ctx.measureText(handle).width;
+  const lockupX = (W - (markW + markGap + textW)) / 2;
+  try {
+    if (typeof Path2D === "function") {
+      ctx.save();
+      ctx.translate(lockupX, handleY - markH * 0.9);    // sits just above the baseline
+      ctx.scale(markH / 24, markH / 24);
+      ctx.fill(new Path2D(TIKTOK_MARK));
+      ctx.restore();
+    }
+  } catch { /* very old browser: the handle alone still reads */ }
+  ctx.textAlign = "left";
+  ctx.fillText(handle, lockupX + markW + markGap, handleY);
+  ctx.textAlign = "center";
 
   try {
     canvas.toBlob((blob) => {
