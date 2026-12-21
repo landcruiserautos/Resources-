@@ -1,4 +1,7 @@
 fastapi>=0.110
 uvicorn>=0.29
-yt-dlp>=2025.1.1
+# curl-cffi is not optional any more: TikTok's extractor requests its page with
+# impersonate=True, and without it TikTok returns a challenge page that has no
+# __UNIVERSAL_DATA_FOR_REHYDRATION__ -> "Unable to extract universal data"
+yt-dlp[curl-cffi]>=2026.12.12
 httpx>=0.27
