@@ -1907,3 +1907,28 @@ body.reel-mode .reel-art .media-video.on { object-fit: cover; }
 .side-link .side-link-out .ic { width: 11px; height: 11px; }
 .side-link:hover .side-link-out { opacity: 0.9; }
 html.side-collapsed .side-link .side-link-out { display: none; }
+
+/* The follow chip is a badge, not a source filter: solid dark with the brand's
+   cyan/pink glow, so it never reads as a second TikTok filter. */
+.side-link .src-chip.social-tiktok {
+  width: 22px; height: 22px;
+  color: #fff;
+  background: linear-gradient(145deg, #1d222b, #0b0e12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+              0 1px 6px -2px rgba(37, 244, 238, 0.45),
+              0 2px 10px -4px rgba(254, 44, 85, 0.55);
+}
+.side-link:hover .src-chip.social-tiktok {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26),
+              0 2px 12px -2px rgba(37, 244, 238, 0.6),
+              0 3px 14px -4px rgba(254, 44, 85, 0.75);
+}
+.side-link .src-chip.social-tiktok .ic { width: 12px; height: 12px; }
+
+/* inline mark inside the footer credit — inherits the link colour so it stays quiet */
+.page-foot a .foot-ic {
+  display: inline-block;
+  width: 12px; height: 12px;
+  vertical-align: -2px;
+  margin-right: 5px;
+}

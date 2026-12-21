@@ -516,6 +516,14 @@ check("structured data names the account as the same entity",
   !!org && (org.sameAs || []).includes("https://www.tiktok.com/@sonoraplays"));
 check("the site footer carries the account, inside the page column",
   !!document.querySelector(".page-docs .page-foot a[href*='tiktok.com/@sonoraplays']"));
+check("the TikTok mark exists as a sprite symbol",
+  !!document.querySelector("#i-tiktok path, symbol#i-tiktok path"));
+check("the follow row uses the real mark, on its own badge",
+  document.querySelector(".side-foot .side-link .src-chip.social-tiktok use")?.getAttribute("href") === "#i-tiktok");
+check("the footer credit carries the mark too",
+  document.querySelector(".page-foot a[href*='tiktok.com/@sonoraplays'] use")?.getAttribute("href") === "#i-tiktok");
+check("the badge is not styled like a source filter",
+  !document.querySelector(".side-foot .src-chip.social-tiktok").classList.contains("tiktok"));
 check("/about credits the account",
   /tiktok\.com\/@sonoraplays/.test(aboutHtml));
 
