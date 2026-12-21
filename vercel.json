@@ -5,5 +5,8 @@
       "maxDuration": 60,
       "excludeFiles": "{.venv/**,**/__pycache__/**,*.mp4,.git/**,cookies.txt}"
     }
-  }
+  },
+  "regions": [
+    "bom1"
+  ]
 }

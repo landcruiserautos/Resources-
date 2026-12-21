@@ -659,7 +659,9 @@ def diagnose(url: str = Query(..., description="Any link Sonora can resolve")):
                 "ok": False,
                 "blocked": _looks_blocked(msg),
                 "youtube": youtube,
-                "client": list(YT_CLIENTS[_yt_client_hit] or ("default",)) if youtube else None,
+                # no client answered, so do not name one; list what was tried
+                "client": None,
+                "clients_tried": [list(c or ("default",)) for c in YT_CLIENTS] if youtube else None,
                 "cookies": bool(_cookies_path()),
                 "detail": msg[:300],
                 "ms": int((time.time() - started) * 1000),
