@@ -102,6 +102,15 @@ async def run():
     check("a junk YT_COOKIES value is ignored instead of crashing", S._cookies_path() is None)
     del os.environ["YT_COOKIES"]
 
+    # two jars merge: YouTube and TikTok gate independently
+    os.environ["YT_COOKIES"] = "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tyt\n"
+    os.environ["TIKTOK_COOKIES"] = "# Netscape HTTP Cookie File\n.tiktok.com\tTRUE\t/\tTRUE\t0\tsid_tt\ttt\n"
+    merged = pathlib.Path(S._cookies_path()).read_text()
+    check("YT_COOKIES and TIKTOK_COOKIES merge into one jar",
+          "SID" in merged and "sid_tt" in merged, merged[:80])
+    os.environ.pop("YT_COOKIES", None)
+    os.environ.pop("TIKTOK_COOKIES", None)
+
     async with httpx.AsyncClient(transport=transport, base_url="http://local") as client:
         # ---- every client blocked ------------------------------------------
         Fake, calls = fake_ydl(blocked_info)
@@ -127,6 +136,22 @@ async def run():
               len(calls) == 1 and calls[0] == ["tv"], calls)
         check("resolved audio is routed through the IP-safe proxy",
               again.json()["requires_proxy"] is True and "/api/stream?" in again.json()["proxy_url"])
+
+        # ---- TikTok refusals are retried, since they are intermittent ------
+        Fake, calls = fake_ydl(blocked_info)
+        S.yt_dlp.YoutubeDL = Fake
+        calls.clear()
+
+        def tiktok_blocked(client):
+            calls.append(client)
+            raise yt_dlp.utils.DownloadError(
+                "[TikTok] 1: Your IP address is blocked from accessing this post")
+        Fake, calls = fake_ydl(tiktok_blocked)
+        S.yt_dlp.YoutubeDL = Fake
+        blocked_tt = await client.get("/api/extract", params={"url": "https://www.tiktok.com/@a/video/1"})
+        check("a TikTok IP refusal is retried before it fails",
+              1 < len(calls) <= 2 + len(S.YT_CLIENTS), len(calls))
+        check("the TikTok refusal still ends as a clean 422", blocked_tt.status_code == 422, blocked_tt.status_code)
 
         # ---- other platforms never retry -----------------------------------
         Fake, calls = fake_ydl(blocked_info)
