@@ -16,6 +16,7 @@
 - Extraction: FastAPI + yt-dlp, server-side, because the source platforms block cross-origin requests
 - Does not: download or store files, host media, offer accounts, run analytics, set advertising cookies
 - Cannot resolve: private, deleted, region-locked or DRM-protected posts
+- Built by: @sonoraplays — https://www.tiktok.com/@sonoraplays (clips made with Sonora are posted there)
 - Source code: https://github.com/landcruiserautos/Resources-
 - Sitemap: https://sonoraplays.vercel.app/sitemap.xml (home, about)
 - Discovery: robots.txt allows crawlers and answer engines; the home page carries a Google site-verification tag

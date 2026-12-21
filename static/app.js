@@ -1268,6 +1268,12 @@ async function savePoster() {
   ctx.font = '600 24px "Inter", system-ui, sans-serif';
   ctx.fillText("SONORAPLAYS.VERCEL.APP", W / 2, H - 330);
 
+  // the handle rides along on every exported frame: TikTok only allows bio links
+  // after 1,000 followers, so the poster is the growth loop, not a caption link
+  ctx.fillStyle = "rgba(20,22,28,0.30)";
+  ctx.font = '600 22px "Inter", system-ui, sans-serif';
+  ctx.fillText("@sonoraplays", W / 2, H - 292);
+
   try {
     canvas.toBlob((blob) => {
       if (!blob) { toast("Poster export failed — try another track."); return; }
