@@ -209,6 +209,7 @@ function renderQueue() {
 
 function renderMeta() {
   paintReel();
+  paintVideoSurfaces();
   const t = state.tracks[state.index];
   if (!t) return;
   paintCount();
@@ -684,6 +685,7 @@ function setStage(open) {
   // leaving the stage always leaves focus mode with it
   if (!open && document.body.classList.contains("focus-mode")) setFocus(false);
   document.body.classList.toggle("stage-open", open);
+  paintVideoSurfaces();
   els.stage.toggleAttribute("hidden", !open);
   // the bottom bar is invisible while the stage owns the transport — keep it
   // out of the tab order too
@@ -1096,6 +1098,7 @@ function setCaptureMode(name, on) {
   document.body.classList.toggle(name, on);
   if (name === "reel-mode" && on) buildReelBars();
   syncGuideButton();
+  if (typeof paintVideoSurfaces === "function") paintVideoSurfaces();
 }
 
 function syncGuideButton() {
@@ -1289,3 +1292,111 @@ applyCaptureFlags();
 wireCaptureControls();
 buildReelBars();
 pokeHud();
+
+// ---------------------------------------------------------------- video surfaces
+// The <audio> element stays the transport, so seek, volume, the analyser and the
+// sleep timer keep working untouched. A muted <video> mirrors it and is the only
+// thing that shows the source video. Streams are looked up lazily per link and
+// cached in memory — the URLs are signed and expire, so they are never persisted.
+// Declared with var/undefined on purpose: init() reaches this before it runs.
+var videoEls;
+var videoIndex;
+var videoTick = 0;
+
+function videoRefs() {
+  if (!videoEls) videoEls = { stage: $("#stageVideo"), reel: $("#reelVideo") };
+  return videoEls;
+}
+
+function videoMap() {
+  if (!videoIndex) videoIndex = new Map();
+  return videoIndex;
+}
+
+function videoUrlFor(t) {
+  if (!t || !t.page_url) return "";
+  const hit = videoMap().get(t.page_url);
+  return hit && hit.url ? hit.url : "";
+}
+
+async function ensureVideo(t) {
+  if (!t || !t.page_url) return;
+  const map = videoMap();
+  if (map.has(t.page_url)) return;   // pending or resolved — ask once per link
+  map.set(t.page_url, null);
+  try {
+    const res = await fetch(`/api/video?url=${encodeURIComponent(t.page_url)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.video_url) {
+      map.set(t.page_url, { url: data.video_url, width: data.width, height: data.height });
+    }
+  } catch {
+    /* offline or blocked — the artwork stays */
+  }
+  paintVideoSurfaces();
+}
+
+function syncVideo(el) {
+  if (!el || !el.getAttribute("src")) return;
+  el.muted = true;                       // sound always comes from <audio>
+  if (audio.paused) { el.pause(); return; }
+  const drift = Math.abs((el.currentTime || 0) - (audio.currentTime || 0));
+  if (drift > 0.4) el.currentTime = audio.currentTime || 0;
+  if (el.paused) el.play().catch(() => {});
+}
+
+function attachVideo(el, t) {
+  if (!el) return;
+  const url = videoUrlFor(t);
+  if (!url) {
+    if (el.dataset.attached) {
+      el.pause();
+      el.removeAttribute("src");
+      el.dataset.attached = "";
+      el.load?.();
+    }
+    el.classList.remove("on");
+    return;
+  }
+  if (el.dataset.attached !== url) {
+    el.dataset.attached = url;
+    el.src = url;
+    el.load?.();
+  }
+  el.classList.add("on");
+  syncVideo(el);
+}
+
+function paintVideoSurfaces() {
+  const refs = videoRefs();
+  const t = state.tracks[state.index];
+  const reel = document.body.classList.contains("reel-mode");
+  const stage = !reel && document.body.classList.contains("stage-open");
+  attachVideo(refs.stage, stage ? t : null);
+  attachVideo(refs.reel, reel ? t : null);
+  if (t) ensureVideo(t);
+}
+
+["play", "pause", "seeked", "ratechange", "ended"].forEach((evt) =>
+  audio.addEventListener(evt, () => {
+    const { stage, reel } = videoRefs();
+    [stage, reel].forEach((el) => { if (el && el.classList.contains("on")) syncVideo(el); });
+  })
+);
+
+audio.addEventListener("timeupdate", () => {
+  if (++videoTick % 3) return;          // ~3 syncs a second is plenty
+  const { stage, reel } = videoRefs();
+  [stage, reel].forEach((el) => { if (el && el.classList.contains("on")) syncVideo(el); });
+});
+
+// an expired or blocked URL degrades to the artwork instead of a black box
+(function watchVideoErrors() {
+  const { stage, reel } = videoRefs();
+  [stage, reel].forEach((el) => {
+    if (!el) return;
+    el.addEventListener("error", () => el.classList.remove("on"));
+    el.addEventListener("loadedmetadata", () => syncVideo(el));
+  });
+})();

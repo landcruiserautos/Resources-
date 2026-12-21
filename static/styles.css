@@ -1869,3 +1869,23 @@ body.clean-mode .player { grid-template-columns: minmax(220px, 1fr) minmax(320px
 @media (prefers-reduced-motion: reduce) {
   body.playing .reel-bars i { animation: none; }
 }
+
+/* ---------------- video surface ----------------
+   The audio element stays the transport; a muted <video> mirrors it so the
+   source video is shown without rewriting seek/volume/analyser logic. */
+.media-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  z-index: 1;
+  background: #000;
+  transition: opacity 340ms var(--ease-out);
+  pointer-events: none;
+}
+.media-video.on { opacity: 1; }
+.stage-art, .reel-art, .now-art { position: relative; }
+body.reel-mode .reel-art { aspect-ratio: 9 / 16; width: min(86vw, 56vh); }
+body.reel-mode .reel-art .media-video.on { object-fit: cover; }
