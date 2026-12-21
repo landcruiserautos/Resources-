@@ -90,7 +90,8 @@ function esc(s) {
 }
 
 function coverFor(t, cls) {
-  if (t.cover) return `<img class="${cls}" src="${esc(t.cover)}" alt="" loading="lazy">`;
+  // no-referrer: TikTok's image CDN rejects hotlinked requests that carry one
+  if (t.cover) return `<img class="${cls}" src="${esc(t.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
   return `<span class="${cls}" style="display:grid;place-items:center;background:linear-gradient(135deg,#243044,#141a26);color:rgba(244,244,246,.5)">♪</span>`;
 }
 
@@ -1301,7 +1302,18 @@ pokeHud();
 // Declared with var/undefined on purpose: init() reaches this before it runs.
 var videoEls;
 var videoIndex;
+var videoDeadSet;
 var videoTick = 0;
+
+// ?video=0 turns the whole surface off — escape hatch if a source misbehaves
+function videoDisabled() {
+  try { return new URLSearchParams(location.search).get("video") === "0"; } catch { return false; }
+}
+
+function videoDead() {
+  if (!videoDeadSet) videoDeadSet = new Set();
+  return videoDeadSet;
+}
 
 function videoRefs() {
   if (!videoEls) videoEls = { stage: $("#stageVideo"), reel: $("#reelVideo") };
@@ -1320,7 +1332,7 @@ function videoUrlFor(t) {
 }
 
 async function ensureVideo(t) {
-  if (!t || !t.page_url) return;
+  if (!t || !t.page_url || videoDisabled()) return;
   const map = videoMap();
   if (map.has(t.page_url)) return;   // pending or resolved — ask once per link
   map.set(t.page_url, null);
@@ -1346,17 +1358,22 @@ function syncVideo(el) {
   if (el.paused) el.play().catch(() => {});
 }
 
+function detachVideo(el) {
+  if (!el) return;
+  if (el.dataset.attached) {
+    el.pause();
+    el.removeAttribute("src");
+    el.dataset.attached = "";
+    el.load?.();
+  }
+  el.classList.remove("on");
+}
+
 function attachVideo(el, t) {
   if (!el) return;
   const url = videoUrlFor(t);
-  if (!url) {
-    if (el.dataset.attached) {
-      el.pause();
-      el.removeAttribute("src");
-      el.dataset.attached = "";
-      el.load?.();
-    }
-    el.classList.remove("on");
+  if (!url || videoDead().has(url)) {
+    detachVideo(el);
     return;
   }
   if (el.dataset.attached !== url) {
@@ -1364,7 +1381,9 @@ function attachVideo(el, t) {
     el.src = url;
     el.load?.();
   }
-  el.classList.add("on");
+  // HAVE_CURRENT_DATA only: the artwork stays visible until there are frames,
+  // otherwise a slow or blocked stream shows as a black rectangle
+  if (el.readyState >= 2) el.classList.add("on");
   syncVideo(el);
 }
 
@@ -1392,11 +1411,22 @@ audio.addEventListener("timeupdate", () => {
 });
 
 // an expired or blocked URL degrades to the artwork instead of a black box
-(function watchVideoErrors() {
+(function watchVideoEvents() {
   const { stage, reel } = videoRefs();
   [stage, reel].forEach((el) => {
     if (!el) return;
-    el.addEventListener("error", () => el.classList.remove("on"));
+    el.addEventListener("loadeddata", () => {
+      el.classList.add("on");
+      syncVideo(el);
+    });
     el.addEventListener("loadedmetadata", () => syncVideo(el));
+    el.addEventListener("error", () => {
+      const failed = el.dataset.attached;
+      if (failed) {
+        videoDead().add(failed);
+        console.info("[sonora] video stream unavailable, keeping artwork:", failed.slice(0, 80));
+      }
+      detachVideo(el);
+    });
   });
 })();
