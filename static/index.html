@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=17" />
+  <link rel="stylesheet" href="/static/styles.css?v=18" />
   <script>
     /* paint the saved theme before first paint so there is no flash */
     try { localStorage.getItem("sonora-theme") === "dark" && (document.documentElement.dataset.theme = "dark"); } catch (e) {}
@@ -181,6 +181,7 @@
           <div class="stage-inner">
             <div class="stage-art">
               <img id="stageArt" alt="" />
+              <video id="stageVideo" class="media-video" playsinline muted preload="none"></video>
               <span class="cover-fallback" aria-hidden="true">♪</span>
               <div class="stage-glow" aria-hidden="true"></div>
             </div>
@@ -377,6 +378,7 @@
     <div class="reel-stack">
       <div class="reel-art">
         <img id="reelCover" alt="" />
+        <video id="reelVideo" class="media-video" playsinline muted preload="none"></video>
         <span class="reel-glyph" aria-hidden="true">♪</span>
       </div>
       <h2 class="reel-title" id="reelTitle">Paste a link</h2>
@@ -395,7 +397,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="/static/app.js?v=18"></script>
+  <script src="/static/app.js?v=19"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",

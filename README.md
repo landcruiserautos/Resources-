@@ -30,6 +30,9 @@ remembered — source filtering, keyboard transport, and motion that respects
 3. The frontend drops that URL into an HTML5 `<audio>` element and renders it in the
    queue — custom transport bar takes over.
 
+Where the source also serves a progressive MP4, the stage and the video-capture
+surface show it, muted and mirrored to the audio transport.
+
 Why server-side? TikTok/Instagram/YouTube block cross-origin scraping, so a small
 backend is required. Everything else (UI, queue, player) is static HTML/CSS/JS.
 

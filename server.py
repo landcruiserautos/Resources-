@@ -275,6 +275,59 @@ def extract(url: str = Query(..., description="TikTok / Instagram / YouTube / ..
     )
 
 
+@app.get("/api/video")
+def video(url: str = Query(..., description="TikTok / Instagram / YouTube / ... link")):
+    """Attach a progressive video stream when the source offers one.
+
+    Kept separate from /api/extract so the audio path stays as fast as it is:
+    the player starts audio immediately and calls this afterwards. Only muxed
+    (video+audio) MP4s qualify, because a browser <video> cannot combine a
+    separate video track with an audio track, and there is no ffmpeg here to
+    merge them. A miss is not an error — the UI just keeps the artwork.
+    """
+    url = url.strip()
+    if not _is_valid_http_url(url):
+        raise HTTPException(status_code=400, detail="That doesn't look like a valid http(s) link.")
+
+    opts = _ydl_options()
+    opts["format"] = (
+        "best[protocol!=m3u8_native][vcodec!=none][acodec!=none][height<=1080]"
+        "/best[protocol!=m3u8_native][vcodec!=none][acodec!=none]"
+    )
+
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+    except Exception:
+        return JSONResponse({"ok": True, "video_url": None, "reason": "no progressive video stream"})
+
+    if not info:
+        return JSONResponse({"ok": True, "video_url": None, "reason": "nothing found for that link"})
+
+    entries = info.get("entries")
+    if entries:
+        entries = [e for e in entries if e]
+        if not entries:
+            return JSONResponse({"ok": True, "video_url": None, "reason": "playlist is empty"})
+        info = entries[0]
+
+    stream = info.get("url")
+    if not stream:
+        return JSONResponse({"ok": True, "video_url": None, "reason": "stream is not a single file"})
+
+    return JSONResponse(
+        {
+            "ok": True,
+            "video_url": stream,
+            "width": info.get("width"),
+            "height": info.get("height"),
+            "duration": info.get("duration"),
+            "ext": info.get("ext"),
+            "page_url": info.get("webpage_url") or url,
+        }
+    )
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True, "service": "sonora", "version": "1.0.0"}

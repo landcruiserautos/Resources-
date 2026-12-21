@@ -554,6 +554,23 @@ check("?clean=1 and ?safe=1 apply both flags",
   && cleanDom.window.document.body.classList.contains("show-safe"));
 cleanDom.window.close();
 
+// ---- video surfaces -------------------------------------------------------
+const stageVideo = document.getElementById("stageVideo");
+const reelVideo = document.getElementById("reelVideo");
+// jsdom has no HTMLMediaElement.muted IDL property, but the attribute parses
+check("stage has a muted inline video surface",
+  !!stageVideo && stageVideo.hasAttribute("muted") && stageVideo.hasAttribute("playsinline"),
+  stageVideo ? stageVideo.outerHTML.slice(0, 60) : "missing");
+check("reel has its own video surface", !!reelVideo && reelVideo.hasAttribute("muted"));
+check("video lookup is wired", typeof dom.window.ensureVideo === "function");
+check("no video is attached without a resolved stream",
+  !stageVideo.classList.contains("on") && !stageVideo.getAttribute("src"));
+const badRes = await fetch(`${BASE}/api/video?url=not-a-link`);
+check("/api/video rejects a non-http url", badRes.status === 400, `${badRes.status}`);
+const videoJson = await (await fetch(`${BASE}/api/video?url=https%3A%2F%2Fexample.com%2Fnope`)).json();
+check("/api/video answers with a null stream instead of failing the player",
+  videoJson && videoJson.ok === true && videoJson.video_url === null, JSON.stringify(videoJson).slice(0, 60));
+
 check("no page errors after interaction", pageErrors.length === 0, pageErrors.join(" | "));
 
 if (failures) {

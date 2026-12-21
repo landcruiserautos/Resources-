@@ -103,3 +103,14 @@ The app has three capture modes so a take doesn't need CapCut compositing.
 **Why the guide sits where it does.** On a 1080×1920 frame TikTok covers roughly the top 250px (tabs), the bottom 600px (username, caption, sound line) and ~150px down the right edge (like/comment/share). The clear band is about y 250–1300, x 120–860 — a little above and left of centre. Reel mode centres its content inside that band, so nothing important lands under the interface.
 
 **Poster caveat.** Artwork is drawn when the image host allows cross-origin reads. TikTok and YouTube CDNs often don't, and then the poster falls back to the brand meter instead of the cover — still a clean card, just not the real artwork.
+
+## 10. Video, not just artwork
+
+When a source offers a progressive MP4 (TikTok, Instagram and X usually do), the stage and the reel surface play the actual video instead of the cover image. It is muted — the sound still comes from the audio element, so seek, volume, shuffle and the sleep timer behave exactly as before.
+
+- Video is fetched separately (`/api/video`) *after* audio starts, so a take doesn't wait on it.
+- No progressive file, or a blocked CDN: the artwork stays. Nothing breaks.
+- YouTube is the weak case — its streams are bound to the requesting server's IP and its muxed formats top out around 360p, so expect audio-only there.
+- In reel mode the art slot switches to 9:16 when a video is attached, so a vertical TikTok fills the frame properly.
+
+Links expire, so resolved video URLs are kept in memory only and never saved with the queue.
