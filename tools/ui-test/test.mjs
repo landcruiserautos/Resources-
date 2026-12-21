@@ -500,6 +500,26 @@ check("/about is served", aboutRes.ok, `${aboutRes.status}`);
 check("/about has its own canonical and one h1",
   /rel="canonical" href="https:\/\/sonoraplays\.vercel\.app\/about"/.test(aboutHtml)
   && (aboutHtml.match(/<h1/g) || []).length === 1);
+// ---- the account behind the app (@sonoraplays) ----------------------------
+const followLinks = [...document.querySelectorAll('a[href="https://www.tiktok.com/@sonoraplays"]')];
+check("the account is linked from the app", followLinks.length >= 1, `${followLinks.length}`);
+const sideFollow = document.querySelector(".side-foot a[href*='tiktok.com/@sonoraplays']");
+check("the follow link sits with the theme switch, not the source filters",
+  !!sideFollow && !sideFollow.closest("nav"));
+check("outbound links open safely and claim identity",
+  followLinks.every((a) => a.target === "_blank"
+    && (a.getAttribute("rel") || "").includes("noopener")
+    && (a.getAttribute("rel") || "").includes("me")));
+const ldJson = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent);
+const org = ldJson["@graph"].find((n) => n["@type"] === "Organization");
+check("structured data names the account as the same entity",
+  !!org && (org.sameAs || []).includes("https://www.tiktok.com/@sonoraplays"));
+check("the page has a real footer with the account",
+  !!document.querySelector(".site-foot a[href*='tiktok.com/@sonoraplays']")
+  && !document.querySelector(".site-foot").closest(".shell"));
+check("/about credits the account",
+  /tiktok\.com\/@sonoraplays/.test(aboutHtml));
+
 const iconRes = await fetch(`${BASE}/static/img/icon-192.png`);
 check("manifest icon is reachable", iconRes.ok, `${iconRes.status}`);
 const manifestRes = await fetch(`${BASE}/manifest.webmanifest`);
