@@ -137,6 +137,27 @@ difference between TikTok working and not.
 If a platform breaks after a site change, the order is: check that JSON, update
 the yt-dlp pin, redeploy. Extractor fixes land upstream in days.
 
+## Choosing a Vercel region (it matters more than it looks)
+
+The functions run in `sin1` for a reason. Extraction is judged by the IP, and the
+region changes that IP:
+
+- `bom1` (Mumbai) → TikTok answers with a redirect to `tiktok.com/in/about`, its
+  region-block page, and every TikTok link fails with *"Unexpected response from
+  webpage request"*. TikTok is not available in India.
+- `sin1` (Singapore) → TikTok serves the real video page.
+- YouTube is refused from every region tested so far (`iad1`, `bom1`); it needs
+  cookies, see above.
+
+`/api/diagnose` reports the redirect, which is how this was found:
+
+```json
+"probe": {"status": 200, "final_url": "https://www.tiktok.com/in/about", "rehydration": false}
+```
+
+A `final_url` that is not the link you asked for means the region is blocked, not
+that the extractor is broken.
+
 ## Supported sources
 
 Anything [yt-dlp supports](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md):
