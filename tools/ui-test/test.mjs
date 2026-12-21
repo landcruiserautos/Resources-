@@ -500,6 +500,12 @@ check("/about is served", aboutRes.ok, `${aboutRes.status}`);
 check("/about has its own canonical and one h1",
   /rel="canonical" href="https:\/\/sonoraplays\.vercel\.app\/about"/.test(aboutHtml)
   && (aboutHtml.match(/<h1/g) || []).length === 1);
+// ---- the health endpoint must expose what breaks first ---------------------
+const healthJson = await (await fetch(`${BASE}/api/health`)).json();
+check("/api/health reports the yt-dlp version and impersonation support",
+  typeof healthJson.ytdlp === "string" && typeof healthJson.impersonate === "boolean",
+  JSON.stringify(healthJson));
+
 // ---- the account behind the app (@sonoraplays) ----------------------------
 const followLinks = [...document.querySelectorAll('a[href="https://www.tiktok.com/@sonoraplays"]')];
 check("the account is linked from the app", followLinks.length >= 1, `${followLinks.length}`);

@@ -119,6 +119,24 @@ IP plus automation is exactly the pattern YouTube flags, and a flagged account
 can be restricted. The account only needs to be signed in — it does not need any
 subscriptions or history.
 
+## Keeping extraction working
+
+`requirements.txt` asks for `yt-dlp[curl-cffi]`, and the extra is not decoration:
+TikTok's extractor fetches its page with `impersonate=True`. Without `curl_cffi`
+yt-dlp cannot pretend to be a browser, TikTok answers with a challenge page that
+has no `__UNIVERSAL_DATA_FOR_REHYDRATION__`, and the app reports *"Unable to
+extract universal data for rehydration"*. Keeping the extra installed is the
+difference between TikTok working and not.
+
+`/api/health` reports both facts, so a stale build is visible immediately:
+
+```json
+{"ok":true,"service":"sonora","version":"1.0.0","ytdlp":"2026.12.12","impersonate":true}
+```
+
+If a platform breaks after a site change, the order is: check that JSON, update
+the yt-dlp pin, redeploy. Extractor fixes land upstream in days.
+
 ## Supported sources
 
 Anything [yt-dlp supports](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md):

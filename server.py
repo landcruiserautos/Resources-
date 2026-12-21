@@ -337,6 +337,20 @@ def _looks_blocked(message: str) -> bool:
     return any(hint in low for hint in BLOCK_HINTS)
 
 
+def _impersonation_available() -> bool:
+    """Can yt-dlp pretend to be a real browser?
+
+    TikTok's extractor asks for impersonation when it fetches a video page. Without
+    curl_cffi, TikTok answers with a challenge page that has no rehydration data,
+    and extraction fails with "Unable to extract universal data for rehydration".
+    """
+    try:
+        import curl_cffi  # noqa: F401
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _is_youtube(url: str) -> bool:
     host = (urlparse(url).netloc or "").split(":")[0]
     return _host_matches(host, ("youtube.com", "youtu.be", "youtube-nocookie.com"))
@@ -658,6 +672,8 @@ def diagnose(url: str = Query(..., description="Any link Sonora can resolve")):
             {
                 "ok": False,
                 "blocked": _looks_blocked(msg),
+                "ytdlp": yt_dlp.version.__version__,
+                "impersonate": _impersonation_available(),
                 "youtube": youtube,
                 # no client answered, so do not name one; list what was tried
                 "client": None,
@@ -681,6 +697,8 @@ def diagnose(url: str = Query(..., description="Any link Sonora can resolve")):
         {
             "ok": True,
             "blocked": False,
+            "ytdlp": yt_dlp.version.__version__,
+            "impersonate": _impersonation_available(),
             "youtube": youtube,
             "client": list(YT_CLIENTS[_yt_client_hit] or ("default",)) if youtube else None,
             "cookies": bool(_cookies_path()),
@@ -846,7 +864,15 @@ async def stream(
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "service": "sonora", "version": "1.0.0"}
+    # the yt-dlp version and impersonation flag belong here: they are the first
+    # things to look at when a platform suddenly refuses extraction
+    return {
+        "ok": True,
+        "service": "sonora",
+        "version": "1.0.0",
+        "ytdlp": yt_dlp.version.__version__,
+        "impersonate": _impersonation_available(),
+    }
 
 
 # --------------------------------------------------------------------------

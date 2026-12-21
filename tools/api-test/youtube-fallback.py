@@ -78,6 +78,14 @@ async def run():
     check("bot check is recognised", S._looks_blocked(BLOCKED))
     check("a private video is not a bot check",
           not S._looks_blocked("ERROR: Private video. Sign in if you've been granted access"))
+    # ---- TikTok needs browser impersonation, not just a version bump -------
+    import yt_dlp as _yt
+    check("yt-dlp is recent enough for the TikTok extractor",
+          tuple(int(x) for x in _yt.version.__version__.split(".")[:2]) >= (2026, 12),
+          _yt.version.__version__)
+    check("curl_cffi is installed, so impersonate=True can actually impersonate",
+          S._impersonation_available())
+
     check("YouTube hosts are recognised",
           S._is_youtube("https://www.youtube.com/watch?v=a")
           and S._is_youtube("https://youtu.be/a")
@@ -135,6 +143,8 @@ async def run():
         body = diag.json()
         check("diagnose answers 200 even when the link is blocked",
               diag.status_code == 200 and body["ok"] is False and body["blocked"] is True, body)
+        check("diagnose reports the yt-dlp version and impersonation support",
+              body.get("ytdlp") and "impersonate" in body, body)
 
         Fake, calls = fake_ydl(ok_on_tv)
         S.yt_dlp.YoutubeDL = Fake
