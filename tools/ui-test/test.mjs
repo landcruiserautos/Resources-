@@ -583,6 +583,14 @@ check("/api/video rejects a non-http url", badRes.status === 400, `${badRes.stat
 const videoJson = await (await fetch(`${BASE}/api/video?url=https%3A%2F%2Fexample.com%2Fnope`)).json();
 check("/api/video answers with a null stream instead of failing the player",
   videoJson && videoJson.ok === true && videoJson.video_url === null, JSON.stringify(videoJson).slice(0, 60));
+check("/api/video reports proxy fields", "proxy_url" in videoJson && "requires_proxy" in videoJson);
+
+// the proxy must not be usable as an open relay
+const blocked = await fetch(`${BASE}/api/stream?url=${encodeURIComponent("https://example.com/video.mp4")}`);
+check("/api/stream refuses hosts outside the CDN allowlist", blocked.status === 403, `${blocked.status}`);
+const malformed = await fetch(`${BASE}/api/stream?url=not-a-url`);
+check("/api/stream rejects a malformed url", malformed.status === 400, `${malformed.status}`);
+check("video entries carry a proxy slot", typeof dom.window.videoEntryFor === "function");
 
 check("no page errors after interaction", pageErrors.length === 0, pageErrors.join(" | "));
 

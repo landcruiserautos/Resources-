@@ -13,13 +13,16 @@ from __future__ import annotations
 import html
 import os
 import re
+import time
 import unicodedata
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse, urlunparse
+
+import httpx
 
 import yt_dlp
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="Sonora", version="1.0.0")
@@ -153,6 +156,110 @@ def _source_for(info: dict, url: str) -> tuple[str, str | None]:
 
 
 # --------------------------------------------------------------------------
+# media proxy
+#
+# Two things force this to exist. YouTube signs its stream URLs against the
+# requesting IP, so a browser on a different address gets 403 — only the server
+# can fetch those. And some CDNs refuse browser hotlinks outright. The proxy is
+# range-aware, because a serverless response is capped around 4.5 MB and video
+# needs partial content, not one big body.
+# --------------------------------------------------------------------------
+PROXY_HOSTS = (
+    "googlevideo.com",
+    "ytimg.com",
+    "tiktokcdn.com",
+    "tiktokcdn-us.com",
+    "tiktokv.com",
+    "tiktokv.us",
+    "tiktok.com",
+    "ibytedtos.com",
+    "byteoversea.com",
+    "muscdn.com",
+    "cdninstagram.com",
+    "fbcdn.net",
+    "twimg.com",
+    "video.twimg.com",
+    "sndcdn.com",
+    "vimeocdn.com",
+    "akamaized.net",
+    "bilivideo.com",
+    "dmcdn.net",
+)
+
+# signed against the caller's IP — direct browser playback cannot work
+IP_BOUND_HOSTS = ("googlevideo.com",)
+
+# pages /api/stream may re-resolve a stale stream from
+PAGE_HOSTS = (
+    "youtube.com",
+    "youtu.be",
+    "youtube-nocookie.com",
+    "tiktok.com",
+    "instagram.com",
+    "facebook.com",
+    "fb.watch",
+    "twitter.com",
+    "x.com",
+    "soundcloud.com",
+    "vimeo.com",
+    "bilibili.com",
+    "twitch.tv",
+    "dailymotion.com",
+)
+
+CHUNK = 2 * 1024 * 1024   # ask for 2 MB slices: well under the serverless cap
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+
+# a few CDNs 403 a request whose referer is missing or foreign
+REFERERS = {
+    "tiktok.com": "https://www.tiktok.com/",
+    "tiktokcdn.com": "https://www.tiktok.com/",
+    "tiktokv.com": "https://www.tiktok.com/",
+    "tiktokv.us": "https://www.tiktok.com/",
+    "ibytedtos.com": "https://www.tiktok.com/",
+    "byteoversea.com": "https://www.tiktok.com/",
+    "muscdn.com": "https://www.tiktok.com/",
+    "cdninstagram.com": "https://www.instagram.com/",
+    "fbcdn.net": "https://www.instagram.com/",
+}
+
+
+def _host_matches(host: str, suffixes: tuple[str, ...]) -> bool:
+    host = (host or "").lower()
+    return any(host == s or host.endswith("." + s) for s in suffixes)
+
+
+def _is_known_page(url: str) -> bool:
+    try:
+        host = (urlparse(url).netloc or "").split(":")[0]
+    except Exception:
+        return False
+    return _host_matches(host, PAGE_HOSTS)
+
+
+def _proxy_for(url: str, page: str | None = None, kind: str = "audio") -> dict:
+    """Proxy path for a media URL, plus whether the browser must use it.
+
+    `page` and `kind` let /api/stream resolve a *fresh* stream if the signed URL
+    it was handed has expired or was bound to another instance's IP.
+    """
+    try:
+        host = (urlparse(url).netloc or "").split(":")[0].lower()
+    except Exception:
+        host = ""
+    allowed = _host_matches(host, PROXY_HOSTS)
+    bound = _host_matches(host, IP_BOUND_HOSTS)
+    proxy = None
+    if allowed:
+        q = f"url={quote(url, safe='')}"
+        if page and _is_valid_http_url(page) and _is_known_page(page):
+            q += f"&page={quote(page, safe='')}&kind={kind if kind == 'video' else 'audio'}"
+        proxy = f"/api/stream?{q}"
+    return {"proxy_url": proxy, "requires_proxy": bool(bound and allowed)}
+
+
+# --------------------------------------------------------------------------
 # yt-dlp extraction
 # --------------------------------------------------------------------------
 def _ydl_options() -> dict:
@@ -271,6 +378,7 @@ def extract(url: str = Query(..., description="TikTok / Instagram / YouTube / ..
             "domain": domain,
             "page_url": info.get("webpage_url") or url,
             "audio_url": audio_url,
+            **_proxy_for(audio_url, page=info.get("webpage_url") or url, kind="audio"),
         }
     )
 
@@ -280,52 +388,297 @@ def video(url: str = Query(..., description="TikTok / Instagram / YouTube / ... 
     """Attach a progressive video stream when the source offers one.
 
     Kept separate from /api/extract so the audio path stays as fast as it is:
-    the player starts audio immediately and calls this afterwards. Only muxed
-    (video+audio) MP4s qualify, because a browser <video> cannot combine a
-    separate video track with an audio track, and there is no ffmpeg here to
-    merge them. A miss is not an error — the UI just keeps the artwork.
+    the player starts audio immediately and calls this afterwards. Muxed files
+    are preferred; when only a video-only track exists we use it anyway, because
+    the video surface is muted and the sound comes from the separate audio
+    stream (there is no ffmpeg here to merge tracks). A miss is not an error —
+    the UI just keeps the artwork.
     """
     url = url.strip()
     if not _is_valid_http_url(url):
         raise HTTPException(status_code=400, detail="That doesn't look like a valid http(s) link.")
 
     opts = _ydl_options()
-    opts["format"] = (
-        "best[protocol!=m3u8_native][vcodec!=none][acodec!=none][height<=1080]"
-        "/best[protocol!=m3u8_native][vcodec!=none][acodec!=none]"
-    )
+    opts["format"] = VIDEO_FORMAT
 
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=False)
     except Exception:
-        return JSONResponse({"ok": True, "video_url": None, "reason": "no progressive video stream"})
+        return _no_video("no progressive video stream")
 
     if not info:
-        return JSONResponse({"ok": True, "video_url": None, "reason": "nothing found for that link"})
+        return _no_video("nothing found for that link")
 
     entries = info.get("entries")
     if entries:
         entries = [e for e in entries if e]
         if not entries:
-            return JSONResponse({"ok": True, "video_url": None, "reason": "playlist is empty"})
+            return _no_video("playlist is empty")
         info = entries[0]
 
     stream = info.get("url")
     if not stream:
-        return JSONResponse({"ok": True, "video_url": None, "reason": "stream is not a single file"})
+        return _no_video("stream is not a single file")
 
     return JSONResponse(
         {
             "ok": True,
             "video_url": stream,
+            "muxed": info.get("acodec") not in (None, "none"),
             "width": info.get("width"),
             "height": info.get("height"),
             "duration": info.get("duration"),
             "ext": info.get("ext"),
             "page_url": info.get("webpage_url") or url,
+            **_proxy_for(stream, page=info.get("webpage_url") or url, kind="video"),
         }
     )
+
+
+VIDEO_FORMAT = (
+    # muxed first (one file, works even without the audio element), then a
+    # video-only track — fine here because the video surface is muted and the
+    # sound comes from the separate audio stream. That is what makes 1080p
+    # YouTube possible without ffmpeg.
+    "best[protocol!=m3u8_native][vcodec!=none][acodec!=none][height<=1080]"
+    "/bestvideo[protocol!=m3u8_native][vcodec!=none][height<=1080]"
+    "/best[protocol!=m3u8_native][vcodec!=none]"
+)
+
+
+def _extract_media(page: str, kind: str = "audio") -> str | None:
+    """Resolve a page to a fresh direct stream URL (used to heal stale ones)."""
+    opts = _ydl_options()
+    if kind == "video":
+        opts["format"] = VIDEO_FORMAT
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(page, download=False)
+        if not info:
+            return None
+        entries = [e for e in (info.get("entries") or []) if e]
+        if entries:
+            info = entries[0]
+        if kind == "video":
+            return info.get("url") or None
+        return _pick_audio_url(info)[0]
+    except Exception:  # noqa: BLE001 — any failure just means "no fresh URL"
+        return None
+
+
+# a refreshed URL is reused for a minute so one broken stream does not run
+# yt-dlp on every single 2 MB slice
+_HEAL_CACHE: dict[tuple[str, str], tuple[float, str]] = {}
+HEAL_TTL = 60.0
+
+
+def _healed_url(page: str, kind: str) -> str | None:
+    key = (page, "video" if kind == "video" else "audio")
+    now = time.time()
+    hit = _HEAL_CACHE.get(key)
+    if hit and now - hit[0] < HEAL_TTL:
+        return hit[1]
+    fresh = _extract_media(page, key[1])
+    if fresh:
+        if len(_HEAL_CACHE) > 64:
+            _HEAL_CACHE.clear()
+        _HEAL_CACHE[key] = (now, fresh)
+    return fresh
+
+
+def _no_video(reason: str) -> JSONResponse:
+    """Uniform answer for "this link has no single-file video"."""
+    return JSONResponse(
+        {
+            "ok": True,
+            "video_url": None,
+            "reason": reason,
+            "proxy_url": None,
+            "requires_proxy": False,
+        }
+    )
+
+
+def _slice_range(value: str | None) -> str:
+    """Clamp a Range header into a single bounded slice.
+
+    Serverless responses cap out around 4.5 MB, so an open-ended "bytes=N-" (what
+    a <video> sends first) is rewritten to a fixed slice; the browser then asks
+    for the next one.
+    """
+    if not value or "=" not in value:
+        return f"bytes=0-{CHUNK - 1}"
+    spec = value.split("=", 1)[1].split(",")[0].strip()
+    if "-" not in spec:
+        return f"bytes=0-{CHUNK - 1}"
+    start_s, end_s = spec.split("-", 1)
+    try:
+        start = int(start_s) if start_s else 0
+    except ValueError:
+        return f"bytes=0-{CHUNK - 1}"
+    if not end_s:
+        return f"bytes={start}-{start + CHUNK - 1}"
+    try:
+        end = int(end_s)
+    except ValueError:
+        return f"bytes={start}-{start + CHUNK - 1}"
+    if end < start:
+        return f"bytes={start}-{start + CHUNK - 1}"
+    return f"bytes={start}-{min(end, start + CHUNK - 1)}"
+
+
+def _slice_bounds(value: str) -> tuple[int, int]:
+    """Inclusive start/end of a bytes range header (already clamped)."""
+    spec = value.split("=", 1)[1] if "=" in value else "0-"
+    start_s, _, end_s = spec.partition("-")
+    try:
+        start = int(start_s) if start_s else 0
+    except ValueError:
+        start = 0
+    try:
+        end = int(end_s) if end_s else start + CHUNK - 1
+    except ValueError:
+        end = start + CHUNK - 1
+    return start, end
+
+
+def _with_slice(url: str, start: int, end: int) -> str:
+    """Align a URL that carries its own `&range=` with the slice we ask for.
+
+    DASH manifests hand out URLs locked to one byte window; googlevideo rejects
+    a Range header that disagrees with that param. The param is not part of the
+    signature, so rewriting it is safe — unless a signature happens to list it.
+    """
+    parts = urlparse(url)
+    query = parts.query or ""
+    # rewrite only the window itself, byte for byte otherwise: re-encoding the
+    # whole query would mangle the comma-separated `sparams` list
+    match = re.search(r"(^|&)range=([^&]*)", query)
+    if not match:
+        return url
+    signed = re.search(r"(?:^|&)sparams=([^&]*)", query)
+    if signed and "range" in signed.group(1):
+        return url
+    new_query = query[: match.start(2)] + f"{start}-{end}" + query[match.end(2) :]
+    return urlunparse(parts._replace(query=new_query))
+
+
+def _upstream_headers(url: str, wanted: str) -> dict:
+    host = (urlparse(url).netloc or "").split(":")[0].lower()
+    headers = {"User-Agent": UA, "Accept": "*/*", "Range": wanted}
+    for suffix, referer in REFERERS.items():
+        if _host_matches(host, (suffix,)):
+            headers["Referer"] = referer
+            break
+    return headers
+
+
+async def _open_upstream(client: httpx.AsyncClient, url: str, wanted: str):
+    return await client.send(
+        client.build_request("GET", url, headers=_upstream_headers(url, wanted)), stream=True
+    )
+
+
+@app.api_route("/api/stream", methods=["GET", "HEAD"])
+async def stream(
+    request: Request,
+    url: str = Query(..., description="Media stream URL"),
+    page: str | None = Query(None, description="Page the stream came from"),
+    kind: str = Query("audio", description="audio | video"),
+):
+    """Range-aware proxy for media hosts a browser cannot fetch itself.
+
+    Only allow-listed CDNs are proxied, so this cannot be used as an open relay.
+    Signed URLs are bound to the IP that requested them, and a serverless host
+    does not guarantee the same egress IP twice — so a refused URL is re-resolved
+    from its page once and retried, all inside this single request.
+    """
+    if not _is_valid_http_url(url):
+        raise HTTPException(status_code=400, detail="That doesn't look like a valid http(s) link.")
+    host = (urlparse(url).netloc or "").split(":")[0].lower()
+    if not _host_matches(host, PROXY_HOSTS):
+        raise HTTPException(status_code=403, detail=f"{host or 'that host'} is not proxied by Sonora.")
+
+    wanted = _slice_range(request.headers.get("range"))
+    start, end = _slice_bounds(wanted)
+    client = httpx.AsyncClient(follow_redirects=True, timeout=httpx.Timeout(20.0, read=30.0))
+    try:
+        upstream = await _open_upstream(client, _with_slice(url, start, end), wanted)
+    except Exception as e:  # noqa: BLE001
+        await client.aclose()
+        raise HTTPException(status_code=502, detail=f"Could not reach the media host: {e}"[:300])
+
+    if upstream.status_code >= 400:
+        await upstream.aclose()
+        fresh = None
+        if page and _is_valid_http_url(page) and _is_known_page(page):
+            fresh = _healed_url(page, kind)
+        if fresh and fresh != url and _host_matches(
+            (urlparse(fresh).netloc or "").split(":")[0], PROXY_HOSTS
+        ):
+            try:
+                upstream = await _open_upstream(client, _with_slice(fresh, start, end), wanted)
+            except Exception as e:  # noqa: BLE001
+                await client.aclose()
+                raise HTTPException(status_code=502, detail=f"Could not reach the media host: {e}"[:300])
+        if upstream.status_code >= 400:
+            status_from_host = upstream.status_code
+            await upstream.aclose()
+            await client.aclose()
+            raise HTTPException(
+                status_code=502,
+                detail=f"The media host refused the request ({status_from_host})."[:300],
+            )
+
+    passing = {}
+    for key in ("content-type", "content-range", "accept-ranges", "etag", "last-modified"):
+        if key in upstream.headers:
+            passing[key.title()] = upstream.headers[key]
+    passing.setdefault("Accept-Ranges", "bytes")
+    passing["Cache-Control"] = "private, max-age=0, no-store"
+
+    # Some CDNs ignore Range and answer 200 with the whole file. Keep the contract
+    # honest: synthesise a 206 and skip into the stream instead of returning a body
+    # far larger than a serverless response allows.
+    synthetic = upstream.status_code == 200
+    status = 206 if synthetic else upstream.status_code
+    if synthetic:
+        total = upstream.headers.get("content-length")
+        end_actual = min(end, start + CHUNK - 1)
+        passing["Content-Range"] = (
+            f"bytes {start}-{end_actual}/{total}" if total else f"bytes {start}-{end_actual}/*"
+        )
+        passing.pop("Content-Length", None)
+
+    if request.method == "HEAD":
+        await upstream.aclose()
+        await client.aclose()
+        return Response(status_code=status, headers=passing)
+
+    async def body():
+        sent = 0
+        skip = start if synthetic else 0
+        try:
+            async for chunk in upstream.aiter_bytes(64 * 1024):
+                if skip:
+                    if len(chunk) <= skip:
+                        skip -= len(chunk)
+                        continue
+                    chunk = chunk[skip:]
+                    skip = 0
+                if sent + len(chunk) > CHUNK:
+                    chunk = chunk[: CHUNK - sent]
+                if chunk:
+                    yield chunk
+                    sent += len(chunk)
+                if sent >= CHUNK:
+                    break
+        finally:
+            await upstream.aclose()
+            await client.aclose()
+
+    return StreamingResponse(body(), status_code=status, headers=passing)
 
 
 @app.get("/api/health")
