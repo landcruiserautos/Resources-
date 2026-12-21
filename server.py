@@ -636,6 +636,59 @@ def _slice_range(value: str | None) -> str:
     return f"bytes={start}-{min(end, start + CHUNK - 1)}"
 
 
+@app.get("/api/diagnose")
+def diagnose(url: str = Query(..., description="Any link Sonora can resolve")):
+    """Why did this link work or fail? Always 200, so it can be read from a log.
+
+    Exists because "video_url: null" is ambiguous: the link may have been
+    blocked, or simply have no single-file stream. This says which client
+    answered, whether a cookie jar is loaded, and how long it took.
+    """
+    url = url.strip()
+    if not _is_valid_http_url(url):
+        return JSONResponse({"ok": False, "reason": "not an http(s) link"})
+
+    youtube = _is_youtube(url)
+    started = time.time()
+    try:
+        info = _extract_info(url)
+    except Exception as e:  # noqa: BLE001
+        msg = str(e).replace("ERROR:", "").strip()
+        return JSONResponse(
+            {
+                "ok": False,
+                "blocked": _looks_blocked(msg),
+                "youtube": youtube,
+                "client": list(YT_CLIENTS[_yt_client_hit] or ("default",)) if youtube else None,
+                "cookies": bool(_cookies_path()),
+                "detail": msg[:300],
+                "ms": int((time.time() - started) * 1000),
+            }
+        )
+
+    entries = [e for e in ((info or {}).get("entries") or []) if e]
+    if entries:
+        info = entries[0]
+    try:
+        audio_url = _pick_audio_url(info)[0]
+        has_audio = bool(audio_url)
+    except Exception:  # noqa: BLE001
+        has_audio = False
+
+    return JSONResponse(
+        {
+            "ok": True,
+            "blocked": False,
+            "youtube": youtube,
+            "client": list(YT_CLIENTS[_yt_client_hit] or ("default",)) if youtube else None,
+            "cookies": bool(_cookies_path()),
+            "has_audio": has_audio,
+            "title": info.get("title"),
+            "ms": int((time.time() - started) * 1000),
+        }
+    )
+
+
 def _slice_bounds(value: str) -> tuple[int, int]:
     """Inclusive start/end of a bytes range header (already clamped)."""
     spec = value.split("=", 1)[1] if "=" in value else "0-"

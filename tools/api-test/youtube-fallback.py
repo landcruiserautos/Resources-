@@ -126,6 +126,24 @@ async def run():
         again = await client.get("/api/extract", params={"url": "https://www.tiktok.com/@a/video/1"})
         check("a non-YouTube failure is an answer, not a retry", len(calls) == 1, calls)
 
+        # ---- the diagnostic endpoint ---------------------------------------
+        Fake, calls = fake_ydl(blocked_info)
+        S.yt_dlp.YoutubeDL = Fake
+        S._yt_client_hit = 0
+        diag = await client.get("/api/diagnose",
+                                params={"url": "https://www.youtube.com/watch?v=nn5PgeXMq8w"})
+        body = diag.json()
+        check("diagnose answers 200 even when the link is blocked",
+              diag.status_code == 200 and body["ok"] is False and body["blocked"] is True, body)
+
+        Fake, calls = fake_ydl(ok_on_tv)
+        S.yt_dlp.YoutubeDL = Fake
+        S._yt_client_hit = 0
+        diag = await client.get("/api/diagnose", params={"url": "https://www.youtube.com/watch?v=abc"})
+        body = diag.json()
+        check("diagnose names the client that answered",
+              body["ok"] is True and body["client"] == ["tv"] and body["has_audio"] is True, body)
+
 
 try:
     asyncio.run(run())

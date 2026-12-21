@@ -101,6 +101,15 @@ If YouTube still refuses, the deployment needs a signed-in cookie jar:
 base64 -w0 cookies-youtube.txt > yt-cookies.b64
 ```
 
+To see which client is answering (or that none is), call the diagnostic route —
+it always returns 200, so it reads cleanly in logs:
+
+```bash
+curl "https://sonoraplays.vercel.app/api/diagnose?url=https://www.youtube.com/watch?v=ID"
+# {"ok":true,"client":["tv"],"cookies":false,"has_audio":true,...}
+# {"ok":false,"blocked":true,"detail":"Sign in to confirm you’re not a bot.",...}
+```
+
 Then in Vercel → Project → Settings → Environment Variables add **`YT_COOKIES`**
 with that base64 string (raw Netscape text works too), and redeploy. The app
 writes it to `/tmp` on first use; nothing is committed.
