@@ -86,6 +86,16 @@ async def run():
     check("curl_cffi is installed, so impersonate=True can actually impersonate",
           S._impersonation_available())
 
+    # ---- an egress proxy is optional but must reach every outbound path ------
+    check("no proxy by default", S._ydl_options().get("proxy") is None)
+    os.environ["SONORA_PROXY"] = "http://127.0.0.1:8888"
+    check("SONORA_PROXY reaches yt-dlp",
+          S._ydl_options().get("proxy") == "http://127.0.0.1:8888", S._ydl_options().get("proxy"))
+    check("health reports the proxy switch", S.health()["proxy"] is True)
+    os.environ.pop("SONORA_PROXY", None)
+    check("yt-dlp never tries to write a cache on a read-only filesystem",
+          S._ydl_options().get("cachedir") is False)
+
     check("YouTube hosts are recognised",
           S._is_youtube("https://www.youtube.com/watch?v=a")
           and S._is_youtube("https://youtu.be/a")

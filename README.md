@@ -137,6 +137,34 @@ difference between TikTok working and not.
 If a platform breaks after a site change, the order is: check that JSON, update
 the yt-dlp pin, redeploy. Extractor fixes land upstream in days.
 
+## TikTok and YouTube judge the IP — the honest situation
+
+Both platforms refuse Vercel's datacenter IPs, and this is measured, not assumed.
+`/api/diagnose` reads TikTok's own JSON out of the page:
+
+```json
+{"statusCode": 10204, "has_item": false, "rehydration": true, "bytes": 440060}
+```
+
+A full 440 KB page arrives, and inside it TikTok says *"Your IP address is blocked
+from accessing this post"*. YouTube does the same thing to every player client from
+`iad1` and `bom1`. No amount of retrying, impersonating or client-switching changes
+a refusal that the platform makes about the address itself.
+
+What still works from Vercel: SoundCloud, X, Vimeo, Bandcamp, Reddit and most other
+yt-dlp sources — verified, `{"ok":true,"has_audio":true}`.
+
+Three ways to get TikTok and YouTube back, in order of effort:
+
+1. **`SONORA_PROXY`** — set it to any HTTP proxy with a residential IP
+   (`http://user:pass@host:port`). It is used for extraction, for the media relay
+   in `/api/stream`, and for the probe. Everything else stays on Vercel. This is
+   the shortest path.
+2. **Self-host the backend** on a home connection (the app is one FastAPI file)
+   and point the frontend at it.
+3. **Accept it** — the message the app shows is accurate, and the rest of the
+   sources keep working.
+
 ## TikTok refuses the IP intermittently
 
 TikTok's answer to the same URL alternates between a 1 KB JS challenge and the
