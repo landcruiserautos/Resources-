@@ -329,6 +329,10 @@ def _ydl_options() -> dict:
     cookies = _cookies_path()
     if cookies:
         opts["cookiefile"] = cookies
+    proxy = _proxy()
+    if proxy:
+        opts["proxy"] = proxy
+    opts["cachedir"] = False   # the function filesystem is read-only
     return opts
 
 
@@ -369,6 +373,17 @@ def _tiktok_flaky(message: str) -> bool:
 def _looks_blocked(message: str) -> bool:
     low = (message or "").lower()
     return any(hint in low for hint in BLOCK_HINTS)
+
+
+def _proxy() -> str | None:
+    """Optional egress proxy (SONORA_PROXY).
+
+    TikTok and YouTube judge the IP, and datacenter ranges are refused outright:
+    TikTok answers statusCode 10204 inside its own page data. A proxy with a
+    residential IP is the only fix that does not move the app off Vercel.
+    """
+    value = (os.environ.get("SONORA_PROXY") or "").strip()
+    return value or None
 
 
 def _impersonation_available() -> bool:
@@ -422,7 +437,12 @@ def _probe_page(url: str) -> dict:
         "Cache-Control": "no-cache",
     }
     try:
-        with httpx.Client(follow_redirects=True, timeout=httpx.Timeout(12.0)) as client:
+        proxy = _proxy()
+        with httpx.Client(
+            follow_redirects=True,
+            timeout=httpx.Timeout(12.0),
+            **({"proxy": proxy} if proxy else {}),
+        ) as client:
             r = client.get(url, headers=headers)
             body = r.text or ""
         low = body.lower()
@@ -793,6 +813,7 @@ def diagnose(url: str = Query(..., description="Any link Sonora can resolve")):
                 "client": None,
                 "clients_tried": [list(c or ("default",)) for c in YT_CLIENTS] if youtube else None,
                 "cookies": bool(_cookies_path()),
+                "proxy": bool(_proxy()),
                 "detail": msg[:300],
                 "warnings": logger.messages[-6:],
                 "probe": _probe_page(url) if not youtube else None,
@@ -818,6 +839,7 @@ def diagnose(url: str = Query(..., description="Any link Sonora can resolve")):
             "youtube": youtube,
             "client": list(YT_CLIENTS[_yt_client_hit] or ("default",)) if youtube else None,
             "cookies": bool(_cookies_path()),
+            "proxy": bool(_proxy()),
             "has_audio": has_audio,
             "title": info.get("title"),
             "warnings": logger.messages[-6:],
@@ -900,7 +922,12 @@ async def stream(
 
     wanted = _slice_range(request.headers.get("range"))
     start, end = _slice_bounds(wanted)
-    client = httpx.AsyncClient(follow_redirects=True, timeout=httpx.Timeout(20.0, read=30.0))
+    proxy = _proxy()
+    client = httpx.AsyncClient(
+        follow_redirects=True,
+        timeout=httpx.Timeout(20.0, read=30.0),
+        **({"proxy": proxy} if proxy else {}),
+    )
     try:
         upstream = await _open_upstream(client, _with_slice(url, start, end), wanted)
     except Exception as e:  # noqa: BLE001
@@ -989,6 +1016,7 @@ def health():
         "version": "1.0.0",
         "ytdlp": yt_dlp.version.__version__,
         "impersonate": _impersonation_available(),
+        "proxy": bool(_proxy()),
     }
 
 
