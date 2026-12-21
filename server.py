@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 import os
 import re
+import tempfile
 import time
 import unicodedata
 from urllib.parse import quote, urlparse, urlunparse
@@ -262,6 +263,34 @@ def _proxy_for(url: str, page: str | None = None, kind: str = "audio") -> dict:
 # --------------------------------------------------------------------------
 # yt-dlp extraction
 # --------------------------------------------------------------------------
+def _cookies_path() -> str | None:
+    """Cookie file for yt-dlp, from disk or from the deployment's env.
+
+    YouTube bot-checks datacenter IPs; the only reliable answer is a signed-in
+    cookie jar. Vercel has no writable project directory, so `YT_COOKIES` (raw
+    Netscape text or base64 of it) is written to /tmp on first use.
+    """
+    raw = os.environ.get("YT_COOKIES") or os.environ.get("SONORA_COOKIES_DATA")
+    if raw:
+        try:
+            text = raw.strip()
+            if "# Netscape" not in text and "# HTTP Cookie File" not in text:
+                import base64
+                text = base64.b64decode(text, validate=False).decode("utf-8", "ignore")
+            if "# Netscape" not in text and "# HTTP Cookie File" not in text:
+                return None
+            path = os.path.join(tempfile.gettempdir(), "sonora-cookies.txt")
+            if not os.path.exists(path) or os.path.getsize(path) != len(text.encode()):
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            return path
+        except Exception:  # noqa: BLE001 — a bad cookie blob must not break the app
+            return None
+    if os.path.exists(COOKIE_FILE):
+        return COOKIE_FILE
+    return None
+
+
 def _ydl_options() -> dict:
     opts: dict = {
         # single-file formats only: the sandbox/host may not have ffmpeg, and
@@ -275,9 +304,87 @@ def _ydl_options() -> dict:
         "retries": 1,
         "extract_flat": "in_playlist",
     }
-    if os.path.exists(COOKIE_FILE):
-        opts["cookiefile"] = COOKIE_FILE
+    cookies = _cookies_path()
+    if cookies:
+        opts["cookiefile"] = cookies
     return opts
+
+
+# YouTube decides per client whether to run its bot check, so the same IP can be
+# blocked on `web` and allowed on `tv`. These are tried in order, cheapest first.
+YT_CLIENTS: tuple[tuple[str, ...] | None, ...] = (
+    None,                    # yt-dlp's own default (web + whatever it prefers)
+    ("tv",),                 # different endpoint, usually no bot check
+    ("tv_simply", "web_safari"),
+    ("android_vr",),
+)
+_yt_client_hit = 0          # index that last worked, tried first next time
+
+BLOCK_HINTS = (
+    "sign in to confirm",
+    "not a bot",
+    "confirm you\u2019re not a bot",
+    "confirm you're not a bot",
+    "too many requests",
+    "rate-limit",
+    "rate limit",
+    "http error 429",
+)
+
+
+def _looks_blocked(message: str) -> bool:
+    low = (message or "").lower()
+    return any(hint in low for hint in BLOCK_HINTS)
+
+
+def _is_youtube(url: str) -> bool:
+    host = (urlparse(url).netloc or "").split(":")[0]
+    return _host_matches(host, ("youtube.com", "youtu.be", "youtube-nocookie.com"))
+
+
+def _extract_info(url: str, fmt: str | None = None):
+    """yt-dlp extract, with YouTube client fallbacks when the IP gets bot-checked.
+
+    YouTube decides per player client whether to run its bot check, so the same
+    server can be refused on `web` and served on `tv`. The winning variant is
+    remembered and tried first next time (one extraction per link in the happy
+    path). Non-YouTube links never retry: for them an error is an answer.
+    """
+    global _yt_client_hit
+    youtube = _is_youtube(url)
+    tries = list(range(len(YT_CLIENTS)))
+    if youtube and _yt_client_hit in tries:
+        tries.remove(_yt_client_hit)
+        tries.insert(0, _yt_client_hit)
+
+    primary_error: Exception | None = None
+    last: Exception | None = None
+    for index in tries:
+        opts = _ydl_options()
+        if fmt:
+            opts["format"] = fmt
+        client = YT_CLIENTS[index]
+        if client:
+            opts["extractor_args"] = {"youtube": {"player_client": list(client)}}
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+            if youtube:
+                _yt_client_hit = index
+            return info
+        except Exception as e:  # noqa: BLE001
+            last = e
+            if not youtube:
+                raise
+            if index == 0:
+                primary_error = e
+                # only the bot check is worth another round trip
+                if not _looks_blocked(str(e)):
+                    raise
+            # otherwise: this variant failed on its own terms — try the next
+    if primary_error is not None and not _looks_blocked(str(primary_error)):
+        raise primary_error
+    raise last if last else RuntimeError("extraction failed")
 
 
 def _pick_audio_url(info: dict) -> tuple[str, dict]:
@@ -325,12 +432,21 @@ def extract(url: str = Query(..., description="TikTok / Instagram / YouTube / ..
         raise HTTPException(status_code=400, detail="That doesn't look like a valid http(s) link.")
 
     try:
-        with yt_dlp.YoutubeDL(_ydl_options()) as ydl:
-            info = ydl.extract_info(url, download=False)
+        info = _extract_info(url)
     except yt_dlp.utils.DownloadError as e:
         msg = str(e)
         # yt-dlp error strings are prefixed "ERROR: ..." — surface a clean version
         msg = msg.replace("ERROR:", "").strip()
+        if _looks_blocked(msg):
+            # the honest version: it is the server's IP being questioned, not the link
+            raise HTTPException(
+                status_code=422,
+                # short enough for the status line, specific enough to act on
+                detail=(
+                    "YouTube is bot-checking this server and refused every client. "
+                    "Add YouTube cookies (YT_COOKIES) to the deployment."
+                ),
+            )
         raise HTTPException(status_code=422, detail=msg[:500])
     except Exception as e:  # noqa: BLE001 — network/DNS errors of many kinds
         raise HTTPException(status_code=502, detail=f"Could not reach that site: {e}"[:500])
@@ -398,12 +514,8 @@ def video(url: str = Query(..., description="TikTok / Instagram / YouTube / ... 
     if not _is_valid_http_url(url):
         raise HTTPException(status_code=400, detail="That doesn't look like a valid http(s) link.")
 
-    opts = _ydl_options()
-    opts["format"] = VIDEO_FORMAT
-
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=False)
+        info = _extract_info(url, VIDEO_FORMAT)
     except Exception:
         return _no_video("no progressive video stream")
 
@@ -449,12 +561,8 @@ VIDEO_FORMAT = (
 
 def _extract_media(page: str, kind: str = "audio") -> str | None:
     """Resolve a page to a fresh direct stream URL (used to heal stale ones)."""
-    opts = _ydl_options()
-    if kind == "video":
-        opts["format"] = VIDEO_FORMAT
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(page, download=False)
+        info = _extract_info(page, VIDEO_FORMAT if kind == "video" else None)
         if not info:
             return None
         entries = [e for e in (info.get("entries") or []) if e]

@@ -79,6 +79,37 @@ Some Instagram posts and age-restricted videos need your session cookies:
 
 `cookies.txt` is git-ignored — never commit it.
 
+## When YouTube says "Sign in to confirm you're not a bot"
+
+That message is about the **server's IP**, not your link. YouTube refuses most
+datacenter ranges, and Vercel is one. Two things happen automatically before you
+see it:
+
+1. The backend retries the link through alternative YouTube player clients
+   (`tv`, then `tv_simply`/`web_safari`, then `android_vr`). YouTube decides per
+   client whether to run the bot check, so one of them often still answers. The
+   client that worked is remembered and used first for the next link.
+2. If every client is refused, the app says so plainly instead of showing
+   yt-dlp's raw error, and the artwork stays on screen.
+
+If YouTube still refuses, the deployment needs a signed-in cookie jar:
+
+```bash
+# 1. export cookies for youtube.com with a browser extension
+#    (Get cookies.txt LOCALLY), as Netscape format
+# 2. base64 it so it survives an env var
+base64 -w0 cookies-youtube.txt > yt-cookies.b64
+```
+
+Then in Vercel → Project → Settings → Environment Variables add **`YT_COOKIES`**
+with that base64 string (raw Netscape text works too), and redeploy. The app
+writes it to `/tmp` on first use; nothing is committed.
+
+Use a **throwaway Google account for this**, not your personal one. A datacenter
+IP plus automation is exactly the pattern YouTube flags, and a flagged account
+can be restricted. The account only needs to be signed in — it does not need any
+subscriptions or history.
+
 ## Supported sources
 
 Anything [yt-dlp supports](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md):
@@ -114,5 +145,17 @@ static/index.html          UI shell + icon sprite
 static/styles.css          glass + motion design system
 static/app.js              player, queue, source filter, extraction flow
 tools/ui-test/             jsdom + cascade + geometry checks (no browser needed)
+tools/api-test/            offline backend checks (YouTube bot-check fallback)
 static/img/                generated backdrop art (both themes)
 ```
+
+## Checks
+
+```bash
+cd tools/ui-test && node test.mjs && node cascade.mjs && node geometry.mjs
+.venv/bin/python tools/api-test/youtube-fallback.py
+```
+
+The Node suite covers the DOM and the public endpoints. The Python script covers
+the one path the Node suite cannot reach without the internet: YouTube's bot
+check, the client fallbacks, and the cookie jar.
