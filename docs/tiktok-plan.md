@@ -110,7 +110,9 @@ When a source offers a progressive MP4 (TikTok, Instagram and X usually do), the
 
 - Video is fetched separately (`/api/video`) *after* audio starts, so a take doesn't wait on it.
 - No progressive file, or a blocked CDN: the artwork stays. Nothing breaks.
-- YouTube is the weak case — its streams are bound to the requesting server's IP and its muxed formats top out around 360p, so expect audio-only there.
+- YouTube streams are signed against the IP that asked for them, so the browser's own request is rejected. `/api/extract` and `/api/video` therefore return `proxy_url` + `requires_proxy`, and the player fetches YouTube (and any CDN that refuses the browser) through `/api/stream`, a range-aware proxy on our own domain.
+- Because the proxy path exists, YouTube now plays a real picture too: muxed formats first, then a video-only track built for 1080p — the video surface is muted anyway, so a picture-only stream is enough.
+- `/api/stream` only forwards allow-listed CDN hosts (`googlevideo`, `tiktok`, `fbcdn`, `twimg`, `sndcdn`, …), clamps every range to 2 MB so a serverless response stays small, and sends the referer those CDNs expect. Anything else is a 403.
 - In reel mode the art slot switches to 9:16 when a video is attached, so a vertical TikTok fills the frame properly.
 
 Links expire, so resolved video URLs are kept in memory only and never saved with the queue.

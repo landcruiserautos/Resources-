@@ -254,7 +254,8 @@ function playIndex(i, { autoplay = true } = {}) {
   if (!state.tracks.length) return;
   state.index = ((i % state.tracks.length) + state.tracks.length) % state.tracks.length;
   const t = state.tracks[state.index];
-  audio.src = t.audio;
+  delete audio.dataset.proxyTried;
+  audio.src = t.forceProxy && t.audioProxy ? t.audioProxy : t.audio;
   audio.load();
   ensureAnalyser();
   if (autoplay) {
@@ -431,6 +432,14 @@ audio.addEventListener("ended", () => {
 });
 audio.addEventListener("error", () => {
   if (!audio.src) return;
+  const t = state.tracks[state.index];
+  const proxied = /\/api\/stream\?/.test(audio.currentSrc || audio.src || "");
+  // a YouTube link refuses the browser on the first try: let the retry below
+  // route it through /api/stream before telling the user anything is wrong
+  if (t && t.audioProxy && !proxied && audio.dataset.proxyTried !== "1") {
+    updatePlayUI(false);
+    return;
+  }
   toast("Stream expired or blocked — re-paste the link to refresh it.", "err");
   updatePlayUI(false);
 });
@@ -497,6 +506,25 @@ els.filterInput.addEventListener("input", () => {
 
 // the one button on the right of the field: "Paste" while it is empty, "Play" once
 // a link is in it — so a copied link is one tap away without a second control
+// YouTube signs its stream URL against our server's IP, so the browser's first
+// request 403s. One retry through /api/stream fixes it; after that we stop.
+let audioRetrySeek = 0;
+audio.addEventListener("error", () => {
+  const t = state.tracks[state.index];
+  if (!t || !t.audioProxy || audio.dataset.proxyTried === "1") return;
+  if (/\/api\/stream\?/.test(audio.currentSrc || audio.src || "")) return;
+  audio.dataset.proxyTried = "1";
+  audioRetrySeek = audio.currentTime || 0;
+  audio.src = t.audioProxy;
+  audio.load();
+  audio.play().catch(() => {});
+});
+audio.addEventListener("loadedmetadata", () => {
+  if (!audioRetrySeek) return;
+  try { audio.currentTime = audioRetrySeek; } catch { /* ignore */ }
+  audioRetrySeek = 0;
+});
+
 function syncPrimary() {
   const hasLink = els.input.value.trim().length > 0;
   els.extractBtn.classList.toggle("is-paste", !hasLink);
@@ -565,6 +593,8 @@ els.form.addEventListener("submit", async (e) => {
       duration: data.duration || 0,
       cover: data.thumbnail || null,
       audio: data.audio_url,
+      audioProxy: data.proxy_url || "",
+      forceProxy: !!data.requires_proxy,
       page_url: data.page_url || url,
     };
     state.tracks.push(track);
@@ -1325,10 +1355,17 @@ function videoMap() {
   return videoIndex;
 }
 
-function videoUrlFor(t) {
-  if (!t || !t.page_url) return "";
+function videoEntryFor(t) {
+  if (!t || !t.page_url) return null;
   const hit = videoMap().get(t.page_url);
-  return hit && hit.url ? hit.url : "";
+  return hit && hit.url ? hit : null;
+}
+
+function videoUrlFor(t) {
+  const entry = videoEntryFor(t);
+  if (!entry) return "";
+  const viaProxy = entry.forceProxy || entry.requires;
+  return viaProxy && entry.proxy ? entry.proxy : entry.url;
 }
 
 async function ensureVideo(t) {
@@ -1341,7 +1378,14 @@ async function ensureVideo(t) {
     if (!res.ok) return;
     const data = await res.json();
     if (data && data.video_url) {
-      map.set(t.page_url, { url: data.video_url, width: data.width, height: data.height });
+      map.set(t.page_url, {
+        url: data.video_url,
+        proxy: data.proxy_url || "",
+        requires: !!data.requires_proxy,
+        forceProxy: false,
+        width: data.width,
+        height: data.height,
+      });
     }
   } catch {
     /* offline or blocked — the artwork stays */
@@ -1422,6 +1466,15 @@ audio.addEventListener("timeupdate", () => {
     el.addEventListener("loadedmetadata", () => syncVideo(el));
     el.addEventListener("error", () => {
       const failed = el.dataset.attached;
+      const entry = videoEntryFor(state.tracks[state.index]);
+      // a CDN that refuses the browser usually accepts our server: retry once
+      if (entry && entry.proxy && !entry.forceProxy && failed !== entry.proxy) {
+        entry.forceProxy = true;
+        console.info("[sonora] retrying the video through the proxy");
+        detachVideo(el);
+        paintVideoSurfaces();
+        return;
+      }
       if (failed) {
         videoDead().add(failed);
         console.info("[sonora] video stream unavailable, keeping artwork:", failed.slice(0, 80));

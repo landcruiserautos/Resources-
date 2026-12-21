@@ -31,7 +31,9 @@ remembered — source filtering, keyboard transport, and motion that respects
    queue — custom transport bar takes over.
 
 Where the source also serves a progressive MP4, the stage and the video-capture
-surface show it, muted and mirrored to the audio transport.
+surface show it, muted and mirrored to the audio transport. Streams that are
+signed against the server's IP (YouTube) or that refuse the browser are relayed
+through `/api/stream`, a 2 MB-sliced range proxy restricted to known CDN hosts.
 
 Why server-side? TikTok/Instagram/YouTube block cross-origin scraping, so a small
 backend is required. Everything else (UI, queue, player) is static HTML/CSS/JS.
