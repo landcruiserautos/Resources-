@@ -1881,7 +1881,7 @@ body.clean-mode .player { grid-template-columns: minmax(220px, 1fr) minmax(320px
   object-fit: cover;
   opacity: 0;
   z-index: 1;
-  background: #000;
+  background: transparent;   /* never paint a black box over the artwork */
   transition: opacity 340ms var(--ease-out);
   pointer-events: none;
 }

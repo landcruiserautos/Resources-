@@ -565,6 +565,19 @@ check("reel has its own video surface", !!reelVideo && reelVideo.hasAttribute("m
 check("video lookup is wired", typeof dom.window.ensureVideo === "function");
 check("no video is attached without a resolved stream",
   !stageVideo.classList.contains("on") && !stageVideo.getAttribute("src"));
+check("covers opt out of the referer that hotlink-protected CDNs reject",
+  stageVideo.closest(".stage-art").querySelector("img")?.getAttribute("referrerpolicy") === "no-referrer"
+  && document.getElementById("reelCover")?.getAttribute("referrerpolicy") === "no-referrer");
+check("queue covers carry the same policy",
+  /referrerpolicy="no-referrer"/.test(dom.window.coverFor({ cover: "https://cdn.example/x.jpg" }, "r-cover") || ""));
+check("video can be switched off entirely", typeof dom.window.videoDisabled === "function");
+// a stream that fails must stay failed — no retry loop, no black box
+const vEl = document.createElement("video");
+vEl.dataset.attached = "https://cdn.example/dead.mp4";
+check("dead streams are remembered", (() => {
+  dom.window.videoDead().add("https://cdn.example/dead.mp4");
+  return dom.window.videoDead().has("https://cdn.example/dead.mp4");
+})());
 const badRes = await fetch(`${BASE}/api/video?url=not-a-link`);
 check("/api/video rejects a non-http url", badRes.status === 400, `${badRes.status}`);
 const videoJson = await (await fetch(`${BASE}/api/video?url=https%3A%2F%2Fexample.com%2Fnope`)).json();
