@@ -356,7 +356,56 @@ def _is_youtube(url: str) -> bool:
     return _host_matches(host, ("youtube.com", "youtu.be", "youtube-nocookie.com"))
 
 
-def _extract_info(url: str, fmt: str | None = None):
+class _CollectingLogger:
+    """Keeps yt-dlp's warnings instead of printing them."""
+
+    def __init__(self):
+        self.messages: list[str] = []
+
+    def debug(self, msg):
+        pass
+
+    def info(self, msg):
+        pass
+
+    def warning(self, msg):
+        self.messages.append(str(msg)[:240])
+
+    def error(self, msg):
+        self.messages.append(str(msg)[:240])
+
+
+def _probe_page(url: str) -> dict:
+    """What does the site actually return to this server's IP?
+
+    A bare HTTP fetch cannot impersonate a browser, but the status code and the
+    markers in the body separate "refused at the door" from "served a challenge".
+    """
+    headers = {
+        "User-Agent": UA,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Cache-Control": "no-cache",
+    }
+    try:
+        with httpx.Client(follow_redirects=True, timeout=httpx.Timeout(12.0)) as client:
+            r = client.get(url, headers=headers)
+            body = r.text or ""
+        low = body.lower()
+        return {
+            "status": r.status_code,
+            "final_url": str(r.url)[:120],
+            "bytes": len(body),
+            "rehydration": "__UNIVERSAL_DATA_FOR_REHYDRATION__" in body,
+            "challenge": 'id="cs"' in body or "please wait..." in low,
+            "captcha": "captcha" in low,
+            "verify": "verify" in low and "verification" in low,
+        }
+    except Exception as e:  # noqa: BLE001
+        return {"error": str(e)[:160]}
+
+
+def _extract_info(url: str, fmt: str | None = None, logger=None):
     """yt-dlp extract, with YouTube client fallbacks when the IP gets bot-checked.
 
     YouTube decides per player client whether to run its bot check, so the same
@@ -377,6 +426,9 @@ def _extract_info(url: str, fmt: str | None = None):
         opts = _ydl_options()
         if fmt:
             opts["format"] = fmt
+        if logger is not None:
+            opts["logger"] = logger
+            opts["no_warnings"] = False
         client = YT_CLIENTS[index]
         if client:
             opts["extractor_args"] = {"youtube": {"player_client": list(client)}}
@@ -664,8 +716,9 @@ def diagnose(url: str = Query(..., description="Any link Sonora can resolve")):
 
     youtube = _is_youtube(url)
     started = time.time()
+    logger = _CollectingLogger()
     try:
-        info = _extract_info(url)
+        info = _extract_info(url, logger=logger)
     except Exception as e:  # noqa: BLE001
         msg = str(e).replace("ERROR:", "").strip()
         return JSONResponse(
@@ -680,6 +733,8 @@ def diagnose(url: str = Query(..., description="Any link Sonora can resolve")):
                 "clients_tried": [list(c or ("default",)) for c in YT_CLIENTS] if youtube else None,
                 "cookies": bool(_cookies_path()),
                 "detail": msg[:300],
+                "warnings": logger.messages[-6:],
+                "probe": _probe_page(url) if not youtube else None,
                 "ms": int((time.time() - started) * 1000),
             }
         )
@@ -704,6 +759,7 @@ def diagnose(url: str = Query(..., description="Any link Sonora can resolve")):
             "cookies": bool(_cookies_path()),
             "has_audio": has_audio,
             "title": info.get("title"),
+            "warnings": logger.messages[-6:],
             "ms": int((time.time() - started) * 1000),
         }
     )
