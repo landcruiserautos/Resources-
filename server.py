@@ -270,7 +270,27 @@ def _cookies_path() -> str | None:
     cookie jar. Vercel has no writable project directory, so `YT_COOKIES` (raw
     Netscape text or base64 of it) is written to /tmp on first use.
     """
-    raw = os.environ.get("YT_COOKIES") or os.environ.get("SONORA_COOKIES_DATA")
+    jars = [os.environ.get(k, "") for k in ("YT_COOKIES", "TIKTOK_COOKIES", "SONORA_COOKIES_DATA")]
+    jars = [j for j in jars if j.strip()]
+    if len(jars) > 1:
+        try:
+            header = "# Netscape HTTP Cookie File\n"
+            lines = []
+            for blob in jars:
+                text = blob.strip()
+                if "# Netscape" not in text and "# HTTP Cookie File" not in text:
+                    import base64
+                    text = base64.b64decode(text, validate=False).decode("utf-8", "ignore")
+                lines += [ln for ln in text.splitlines()
+                          if ln.strip() and not ln.startswith("#")]
+            path = os.path.join(tempfile.gettempdir(), "sonora-cookies.txt")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(header + "\n".join(lines) + "\n")
+            return path
+        except Exception:  # noqa: BLE001 — fall through to the single-jar path
+            pass
+
+    raw = jars[0] if jars else None
     if raw:
         try:
             text = raw.strip()
@@ -302,6 +322,8 @@ def _ydl_options() -> dict:
         "skip_download": True,
         "socket_timeout": 15,
         "retries": 1,
+        # yt-dlp's own retries: a challenge page is often followed by a real one
+        "extractor_retries": 3,
         "extract_flat": "in_playlist",
     }
     cookies = _cookies_path()
@@ -330,6 +352,18 @@ BLOCK_HINTS = (
     "rate limit",
     "http error 429",
 )
+
+
+TIKTOK_BLOCK_HINTS = (
+    "ip address is blocked",
+    "unable to extract universal data",
+    "unexpected response from webpage request",
+)
+
+
+def _tiktok_flaky(message: str) -> bool:
+    low = (message or "").lower()
+    return any(hint in low for hint in TIKTOK_BLOCK_HINTS)
 
 
 def _looks_blocked(message: str) -> bool:
@@ -438,6 +472,11 @@ def _extract_info(url: str, fmt: str | None = None, logger=None):
         tries.remove(_yt_client_hit)
         tries.insert(0, _yt_client_hit)
 
+    # TikTok refuses datacenter IPs intermittently: the same URL can return a
+    # 1 KB challenge page and then the real one. Two extra attempts are cheap.
+    tiktok = _host_matches((urlparse(url).netloc or "").split(":")[0], ("tiktok.com", "tiktokv.com"))
+    attempts = 2 if tiktok else 0
+
     primary_error: Exception | None = None
     last: Exception | None = None
     for index in tries:
@@ -448,7 +487,7 @@ def _extract_info(url: str, fmt: str | None = None, logger=None):
             opts["logger"] = logger
             opts["no_warnings"] = False
         client = YT_CLIENTS[index]
-        if client:
+        if client and youtube:
             opts["extractor_args"] = {"youtube": {"player_client": list(client)}}
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
@@ -458,6 +497,10 @@ def _extract_info(url: str, fmt: str | None = None, logger=None):
             return info
         except Exception as e:  # noqa: BLE001
             last = e
+            if tiktok and _tiktok_flaky(str(e)) and attempts > 0:
+                attempts -= 1
+                time.sleep(0.8)
+                continue
             if not youtube:
                 raise
             if index == 0:

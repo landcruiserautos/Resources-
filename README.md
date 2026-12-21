@@ -137,6 +137,21 @@ difference between TikTok working and not.
 If a platform breaks after a site change, the order is: check that JSON, update
 the yt-dlp pin, redeploy. Extractor fixes land upstream in days.
 
+## TikTok refuses the IP intermittently
+
+TikTok's answer to the same URL alternates between a 1 KB JS challenge and the
+real 400 KB page, because extraction runs from a datacenter IP. Two things are
+done about it:
+
+- `extractor_retries` is raised, and a TikTok refusal that looks like the IP
+  check is retried up to three times before the app gives up.
+- `TIKTOK_COOKIES` is accepted (raw Netscape text or base64) and merged with
+  `YT_COOKIES` into a single jar, because the two platforms gate independently.
+
+Export cookies for `tiktok.com` from a browser where a **throwaway** account is
+signed in, base64 it, add it as `TIKTOK_COOKIES` in Vercel, redeploy. That is the
+reliable answer when the IP is what TikTok objects to.
+
 ## Choosing a Vercel region (it matters more than it looks)
 
 The functions run in `sin1` for a reason. Extraction is judged by the IP, and the
