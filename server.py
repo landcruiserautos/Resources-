@@ -392,7 +392,25 @@ def _probe_page(url: str) -> dict:
             r = client.get(url, headers=headers)
             body = r.text or ""
         low = body.lower()
+        detail = {}
+        marker = '__UNIVERSAL_DATA_FOR_REHYDRATION__'
+        if marker in body:
+            # what the page itself thinks of us: statusCode 0 means playable
+            try:
+                import json as _json
+                raw = body.split(marker, 1)[1]
+                raw = raw[raw.index(">") + 1:raw.index("</script>")]
+                scope = _json.loads(raw).get("__DEFAULT_SCOPE__", {})
+                node = scope.get("webapp.video-detail", {})
+                detail["statusCode"] = node.get("statusCode")
+                item = (node.get("itemInfo") or {}).get("itemStruct") or {}
+                detail["has_item"] = bool(item)
+                detail["play_addr"] = bool((item.get("video") or {}).get("playAddr"))
+                detail["music_url"] = bool((item.get("music") or {}).get("playUrl"))
+            except Exception as e:  # noqa: BLE001
+                detail["parse_error"] = str(e)[:80]
         return {
+            **detail,
             "status": r.status_code,
             "final_url": str(r.url)[:120],
             "bytes": len(body),
