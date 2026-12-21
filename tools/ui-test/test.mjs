@@ -500,6 +500,61 @@ check("/about is served", aboutRes.ok, `${aboutRes.status}`);
 check("/about has its own canonical and one h1",
   /rel="canonical" href="https:\/\/sonoraplays\.vercel\.app\/about"/.test(aboutHtml)
   && (aboutHtml.match(/<h1/g) || []).length === 1);
+// ---- watch mode: platform embeds for links the server cannot fetch ---------
+const wt = dom.window.watchTarget;
+check("a youtube watch link becomes a nocookie embed",
+  wt("https://www.youtube.com/watch?v=dQw4w9WgXcQ").src.startsWith("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"),
+  wt("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+check("youtu.be, shorts and start offsets are understood",
+  wt("https://youtu.be/dQw4w9WgXcQ").src.includes("/embed/dQw4w9WgXcQ")
+  && wt("https://www.youtube.com/shorts/abc123def45").src.includes("/embed/abc123def45")
+  && wt("https://youtu.be/dQw4w9WgXcQ?t=42").src.includes("start=42"));
+check("a tiktok video becomes its v2 embed",
+  wt("https://www.tiktok.com/@sonoraplays/video/7717657060804021526").src === "https://www.tiktok.com/embed/v2/7717657060804021526",
+  wt("https://www.tiktok.com/@sonoraplays/video/7717657060804021526"));
+check("instagram reels, vimeo and soundcloud map too",
+  wt("https://www.instagram.com/reel/Cx1abc/").src.includes("instagram.com/reel/Cx1abc/embed/")
+  && wt("https://vimeo.com/123456789").src === "https://player.vimeo.com/video/123456789"
+  && wt("https://soundcloud.com/a/b").src.startsWith("https://w.soundcloud.com/player/"));
+check("a link with no platform player maps to nothing",
+  wt("https://example.com/watch?v=abc") === null && wt("not a url") === null && wt("") === null);
+
+const watchBtn = document.getElementById("watchBtn");
+const stageEmbed = document.getElementById("stageEmbed");
+check("the watch affordance is hidden until the link qualifies",
+  watchBtn.hasAttribute("hidden"));
+const input = document.getElementById("urlInput");
+input.value = "https://www.tiktok.com/@sonoraplays/video/7717657060804021526";
+input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+check("pasting an embeddable link reveals it", !watchBtn.hasAttribute("hidden"));
+check("the embed frame is sandboxed and allows fullscreen",
+  /allow-scripts/.test(stageEmbed.getAttribute("sandbox") || "")
+  && stageEmbed.hasAttribute("allowfullscreen")
+  && /fullscreen/.test(stageEmbed.getAttribute("allow") || ""));
+// jsdom would try to fetch a real iframe; swap in a stub so the interaction can
+// be checked without the network (the attributes above were read from the real one)
+const embedStub = document.createElement("div");
+embedStub.id = "stageEmbed";
+stageEmbed.replaceWith(embedStub);
+watchBtn.click();
+check("watch mode loads the platform embed",
+  embedStub.src === "https://www.tiktok.com/embed/v2/7717657060804021526"
+  && !embedStub.hidden, embedStub.src);
+check("watch mode marks the page and pauses our audio",
+  document.body.classList.contains("watch-mode") && document.getElementById("audio").paused);
+check("watch mode names the platform in the stage",
+  /TikTok/.test(document.getElementById("stageTitle").textContent),
+  document.getElementById("stageTitle").textContent);
+document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+check("Escape stops the embed instead of leaving it running",
+  !document.body.classList.contains("watch-mode") && embedStub.hidden
+  && embedStub.src === "about:blank", embedStub.src);
+check("the note explains that the transport is the platform's",
+  /platform's player/.test(document.getElementById("watchNote").textContent));
+check("the note offers the way out to the platform itself",
+  document.getElementById("watchOpen").getAttribute("href")
+  === "https://www.tiktok.com/@sonoraplays/video/7717657060804021526");
+
 // ---- the health endpoint must expose what breaks first ---------------------
 const healthJson = await (await fetch(`${BASE}/api/health`)).json();
 check("/api/health reports the yt-dlp version and impersonation support",
