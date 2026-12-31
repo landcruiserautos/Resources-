@@ -7,25 +7,33 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0a0a0d;
-  --text: #f8f9fb;
-  --muted: rgba(248, 249, 251, 0.84);   /* ~5.2:1 on panels */
-  --muted-2: rgba(248, 249, 251, 0.70); /* labels, counts ~4.1:1 */
-  --accent: #1ed760;          /* fills, bars, dots */
-  --accent-text: #86efac;     /* green that stays legible on glass */
-  --accent-dim: rgba(30, 215, 96, 0.16);
-  --violet: #a78bfa;
-  --danger: #ff6b6b;
 
-  /* glass */
-  --glass-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035) 45%, rgba(255, 255, 255, 0.075));
-  --glass-fill: rgba(20, 22, 28, 0.4);
-  --glass-2: rgba(255, 255, 255, 0.07);
-  --glass-3: rgba(255, 255, 255, 0.11);
-  --line: rgba(255, 255, 255, 0.16);
-  --line-soft: rgba(255, 255, 255, 0.1);
-  --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --blur: blur(26px) saturate(165%);
+  /* ---- Soft UI (dark): one material, every shape pressed out of it ---- */
+  --bg: #23272f;
+  --text: #edeff3;
+  --muted: rgba(237, 239, 243, 0.78);
+  --muted-2: rgba(237, 239, 243, 0.58);
+  --accent: #ff7440;          /* fills, bars, dots */
+  --accent-text: #ffa484;     /* orange that stays legible on the surface */
+  --accent-dim: rgba(255, 116, 64, 0.18);
+  --violet: #9fb0cc;
+  --danger: #ff8f85;
+
+  --surface: #262a32;
+  --glass-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012) 48%, rgba(255, 255, 255, 0.03));
+  --glass-fill: #262a32;
+  --glass-2: #262a32;
+  --glass-3: #2c313a;
+  --line: rgba(255, 255, 255, 0.10);
+  --line-soft: rgba(255, 255, 255, 0.06);
+  --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --blur: none;
+
+  /* the two shadows that make a shape; one palette for raised, one for pressed */
+  --neu-raised: -6px -6px 16px rgba(255, 255, 255, 0.05), 8px 8px 20px rgba(0, 0, 0, 0.55);
+  --neu-well: inset 5px 5px 12px rgba(0, 0, 0, 0.55), inset -5px -5px 12px rgba(255, 255, 255, 0.05);
+  --neu-hair: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --well-bg: #20242b;
 
   /* motion */
   --dur-fast: 140ms;
@@ -34,29 +42,30 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);      /* expo-out */
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
 
-  --r-shell: 26px;
-  --r-panel: 18px;
-  --shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+  --r-shell: 34px;
+  --r-panel: 24px;
+  --shadow: 14px 14px 34px rgba(0, 0, 0, 0.55), -10px -10px 30px rgba(255, 255, 255, 0.035);
 
   /* surfaces that differ per theme */
-  --bg-image: url("/static/img/background.jpg");
-  --track: rgba(255, 255, 255, 0.16);
-  --scroll: rgba(255, 255, 255, 0.14);
-  --player-bg: rgba(14, 15, 20, 0.42);
-  --form-bg: rgba(10, 11, 15, 0.42);
-  --toast-bg: rgba(18, 19, 24, 0.92);
-  --btn-bg: #ffffff;
-  --btn-fg: #0a0a0d;
-  --bg-brightness: 1.04;
-  --sheen: rgba(255, 255, 255, 0.24);
-  --veil: rgba(6, 7, 10, 0.58);
-  --wave-base: rgba(255, 255, 255, 0.22);
-  --wave-hover: rgba(255, 255, 255, 0.34);
-  --ambient-1: rgba(9, 10, 14, 0.72);
-  --ambient-2: rgba(13, 15, 20, 0.62);
-  --ambient-glow: rgba(30, 215, 96, 0.16);
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --bg-image: linear-gradient(165deg, #282c35, #1b1f26);
+  --track: rgba(255, 255, 255, 0.10);
+  --scroll: rgba(255, 255, 255, 0.12);
+  --player-bg: #262a32;
+  --form-bg: #262a32;
+  --toast-bg: #2f343d;
+  --btn-bg: #ff7440;
+  --btn-fg: #ffffff;
+  --bg-brightness: 1;
+  --sheen: rgba(255, 255, 255, 0.10);
+  --veil: rgba(28, 31, 38, 0.62);
+  --wave-base: rgba(255, 255, 255, 0.16);
+  --wave-hover: rgba(255, 255, 255, 0.26);
+  --ambient-1: rgba(255, 255, 255, 0.05);
+  --ambient-2: rgba(255, 255, 255, 0.03);
+  --ambient-glow: rgba(255, 116, 64, 0.12);
+  --font: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Geist", "Inter", system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1424,47 +1433,52 @@ body.playing .player {
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg: #eef1f4;
-  --text: #10131a;
-  --muted: rgba(16, 19, 26, 0.84);
-  --muted-2: rgba(16, 19, 26, 0.7);   /* darker to hold up on clearer glass */
+  /* ---- Soft UI (the design): pale surface #E4E7EC, ink #2F343C,
+     muted #8F97A5, one orange #FF7440, light top-left / cool bottom-right ---- */
+  --bg: #e4e7ec;
+  --text: #2f343c;
+  --muted: rgba(47, 52, 60, 0.82);
+  --muted-2: rgba(47, 52, 60, 0.62);
 
-  --accent: #12b981;
-  --accent-text: #0b6b46;
-  --accent-dim: rgba(18, 185, 129, 0.14);
-  --violet: #7c3aed;
-  --danger: #c02626;
+  --accent: #ff7440;
+  --accent-text: #b03d12;      /* 4.6:1 on #E4E7EC — safe for text, not just fills */
+  --accent-dim: rgba(255, 116, 64, 0.16);
+  --violet: #6b7a95;
+  --danger: #b3261e;
 
-  /* clear glass: the photo is meant to read through, so the white is thin and the
-     edges do the separating. worst-case body text still measures 5.3:1 over the
-     brightest and darkest parts of the backdrop. */
-  --glass-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.1) 48%, rgba(255, 255, 255, 0.22));
-  --glass-fill: rgba(255, 255, 255, 0.24);
-  --glass-2: rgba(255, 255, 255, 0.26);
-  --glass-3: rgba(255, 255, 255, 0.46);
-  --line: rgba(16, 19, 26, 0.18);
-  --line-soft: rgba(16, 19, 26, 0.11);
-  --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --blur: blur(28px) saturate(170%);
+  --surface: #e4e7ec;
+  --glass-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12) 52%, rgba(255, 255, 255, 0.4));
+  --glass-fill: #e4e7ec;
+  --glass-2: #e4e7ec;
+  --glass-3: #eaedf2;
+  --line: rgba(47, 52, 60, 0.14);
+  --line-soft: rgba(47, 52, 60, 0.09);
+  --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --blur: none;
 
-  --shadow: 0 26px 70px rgba(24, 33, 48, 0.16);
+  --neu-raised: -6px -6px 16px rgba(255, 255, 255, 0.95), 8px 8px 20px rgba(151, 161, 180, 0.45);
+  --neu-well: inset 5px 5px 12px rgba(151, 161, 180, 0.50), inset -5px -5px 12px rgba(255, 255, 255, 0.92);
+  --neu-hair: inset 0 0 0 1px rgba(47, 52, 60, 0.07);
+  --well-bg: #dde1e8;
 
-  --bg-image: url("/static/img/background-light.jpg");
-  --track: rgba(16, 19, 26, 0.16);
-  --scroll: rgba(16, 19, 26, 0.18);
-  --player-bg: rgba(255, 255, 255, 0.36);
-  --form-bg: rgba(255, 255, 255, 0.4);
-  --toast-bg: rgba(255, 255, 255, 0.96);
-  --btn-bg: #10131a;
+  --shadow: -10px -10px 30px rgba(255, 255, 255, 0.95), 14px 14px 34px rgba(151, 161, 180, 0.45);
+
+  --bg-image: linear-gradient(165deg, #edf0f4, #dfe3ea);
+  --track: rgba(47, 52, 60, 0.14);
+  --scroll: rgba(47, 52, 60, 0.20);
+  --player-bg: #e4e7ec;
+  --form-bg: #e4e7ec;
+  --toast-bg: #f2f4f7;
+  --btn-bg: #ff7440;
   --btn-fg: #ffffff;
   --bg-brightness: 1;
-  --sheen: rgba(255, 255, 255, 0.42);
-  --veil: rgba(250, 250, 252, 0.62);
-  --wave-base: rgba(16, 19, 26, 0.22);
-  --wave-hover: rgba(16, 19, 26, 0.34);
-  --ambient-1: rgba(255, 255, 255, 0.74);
-  --ambient-2: rgba(255, 255, 255, 0.64);
-  --ambient-glow: rgba(255, 255, 255, 0.4);
+  --sheen: rgba(255, 255, 255, 0.7);
+  --veil: rgba(228, 231, 236, 0.72);
+  --wave-base: rgba(47, 52, 60, 0.18);
+  --wave-hover: rgba(47, 52, 60, 0.30);
+  --ambient-1: rgba(255, 255, 255, 0.55);
+  --ambient-2: rgba(255, 255, 255, 0.40);
+  --ambient-glow: rgba(255, 116, 64, 0.10);
 }
 
 /* light scrim: wash the photo *up*, never down */
@@ -2017,3 +2031,305 @@ body.watch-mode .stage-inner { display: none; }
   background: #05070a;
 }
 .stage-embed[hidden] { display: none; }
+
+
+/* ============================================================
+   SOFT UI — the material pass
+   One surface (#E4E7EC pale / #262A32 dark). Every raised shape is
+   the same two shadows: light top-left, cool bottom-right. Wells are
+   the same two shadows with `inset`. Ink and one orange do the rest.
+   Accessibility: shadows are decoration. Each control also carries a
+   hairline edge (--neu-hair) and a visible focus ring, because twin
+   blurred shadows measure ~1.6:1, well under the 3:1 that WCAG 2.2
+   asks of a control boundary.
+   ============================================================ */
+
+@font-face { font-family: "Geist"; src: url("/static/fonts/Geist-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("/static/fonts/Geist-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("/static/fonts/Geist-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("/static/fonts/Geist-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/static/fonts/GeistMono-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/static/fonts/GeistMono-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+
+body {
+  background: var(--bg);
+  background-image: var(--bg-image);
+  background-attachment: fixed;
+  letter-spacing: -0.006em;
+}
+
+/* the photo, the grain and the neon blobs were the old material */
+.bg { opacity: 1; filter: none; transform: none; background: var(--bg-image) center / cover no-repeat; }
+.bg::after { background: none; }
+.bg::before { background: radial-gradient(70% 50% at 50% -10%, rgba(255, 255, 255, 0.55), transparent 72%); opacity: 0.7; }
+.grain { display: none; }
+.blob { opacity: 0.35; filter: blur(150px); }
+.blob-a { background: radial-gradient(circle, rgba(255, 255, 255, 0.85), transparent 65%); }
+.blob-b { background: radial-gradient(circle, rgba(255, 116, 64, 0.16), transparent 68%); }
+[data-theme="dark"] .blob-a { background: radial-gradient(circle, rgba(255, 255, 255, 0.10), transparent 65%); }
+[data-theme="dark"] .blob-b { background: radial-gradient(circle, rgba(255, 116, 64, 0.14), transparent 68%); }
+
+/* shells hold the layout only; the cards do the lifting */
+.shell { background: none; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+:where(button, a, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* ---------- raised: the surfaces you read on ---------- */
+.panel,
+.hero,
+.stage,
+.watch-card,
+.tracklist,
+.search,
+.toast,
+.doc-page,
+.now-card,
+.panel-tight {
+  background: var(--glass-fill);
+  background-image: var(--glass-tint);
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--neu-raised), var(--neu-hair);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ---------- inset: every well, groove and track ---------- */
+.url-form,
+.stage-wave,
+.stage-art,
+.watch-frame,
+.queue,
+.rows,
+.progress-row,
+.stage-range,
+.slider,
+.eq,
+.eq-mini,
+.q-eq {
+  background: var(--well-bg);
+  box-shadow: var(--neu-well);
+  border-color: transparent;
+}
+
+.url-form { border-radius: 18px; padding: 6px; }
+.url-form input { background: transparent; }
+.url-ic { color: var(--muted-2); }
+
+/* ---------- controls: raised, and pressed when you press them ---------- */
+.icon-btn,
+.chip,
+.ghost-btn,
+.nav-item,
+.heart-btn,
+.side-toggle {
+  background: var(--glass-fill);
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--neu-raised), var(--neu-hair);
+  transition: box-shadow var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.icon-btn:hover,
+.chip:hover,
+.ghost-btn:hover,
+.heart-btn:hover {
+  background: var(--glass-fill);
+  box-shadow: var(--neu-raised), var(--neu-hair);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+.icon-btn:active,
+.chip:active,
+.ghost-btn:active,
+.icon-btn[aria-pressed="true"],
+.chip[aria-pressed="true"],
+.heart-btn[aria-pressed="true"],
+.chip.is-active {
+  box-shadow: var(--neu-well);
+  transform: none;
+}
+.icon-btn { width: 40px; height: 40px; border-radius: 14px; }
+
+.chip { border-radius: 999px; padding: 7px 13px; }
+.chip .chip-ic { color: var(--muted-2); }
+.chip:hover .chip-ic { color: var(--accent-text); }
+
+.nav-item { border-radius: 16px; border-color: transparent; }
+.nav-item:hover { transform: none; box-shadow: var(--neu-raised), var(--neu-hair); }
+.nav-item[aria-current="true"],
+.nav-item.is-active { box-shadow: var(--neu-well); }
+
+/* ---------- the one accent that carries action ---------- */
+.play-btn,
+.url-form button[type="submit"],
+.btn-primary {
+  background: linear-gradient(145deg, #ff8a5a, #f2632c);
+  color: #fff;
+  border: none;
+  box-shadow: var(--neu-raised), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out);
+}
+.play-btn:hover,
+.url-form button[type="submit"]:hover { filter: brightness(1.04); transform: none; }
+.play-btn:active,
+.url-form button[type="submit"]:active {
+  box-shadow: inset 4px 4px 10px rgba(150, 52, 16, 0.55), inset -3px -3px 8px rgba(255, 255, 255, 0.35);
+  transform: none;
+}
+
+/* ---------- type ---------- */
+.eyebrow,
+.card-kicker,
+.watch-label,
+.time,
+.q-sub,
+.r-dur,
+.col-head,
+.count,
+.section-head h2 + .count,
+.now-meta small {
+  font-family: var(--mono);
+}
+.eyebrow { letter-spacing: 0.16em; text-transform: uppercase; font-size: 11px; font-weight: 500; color: var(--muted-2); }
+.hero h1 { letter-spacing: -0.035em; color: var(--text); }
+.hero h1 em,
+[data-theme="light"] .hero h1 em {
+  background: linear-gradient(92deg, #ff7440 0%, #e0572c 55%, #b2451f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero::before,
+[data-theme="light"] .hero::before {
+  background:
+    radial-gradient(58% 120% at 88% -18%, rgba(255, 116, 64, 0.13), transparent 62%),
+    radial-gradient(52% 100% at 8% 122%, rgba(255, 255, 255, 0.75), transparent 64%);
+}
+.hero::after,
+[data-theme="light"] .hero::after {
+  background: radial-gradient(420px circle at var(--mx, 75%) var(--my, 15%), rgba(255, 255, 255, 0.6), transparent 62%);
+  opacity: 0.5;
+}
+.sub { color: var(--muted); }
+.status { color: var(--muted); }
+
+/* ---------- stage: the well is 16:9 and the media lives inside it ---------- */
+.stage { border-radius: 30px; }
+.stage-inner {
+  grid-template-columns: clamp(196px, 30vw, 400px) minmax(0, 1fr);
+  gap: clamp(16px, 1.8vw, 26px);
+  padding: clamp(16px, 1.6vw, 22px);
+}
+.stage-art {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  padding: 7px;
+  border-radius: 22px;
+  background: var(--well-bg);
+  box-shadow: var(--neu-well);
+  border: none;
+  overflow: hidden;
+}
+.stage-art img,
+.stage-art .media-video,
+.stage-art .cover-fallback { border-radius: 15px; }
+.stage-art img { box-shadow: none; }
+.stage-art .media-video { position: absolute; inset: 7px; width: calc(100% - 14px); height: calc(100% - 14px); object-fit: cover; }
+.stage-art .cover-fallback { background: var(--well-bg); color: var(--muted-2); font-size: 24px; }
+.stage-glow { display: none; }
+.stage-ambient { opacity: 0.5; }
+
+.stage-titles b { letter-spacing: -0.022em; color: var(--text); }
+.stage-titles small,
+.stage-head .stage-titles small { color: var(--muted-2); }
+.stage-wave {
+  height: 44px;
+  border-radius: 999px;
+  padding: 0 12px;
+  background: var(--well-bg);
+  box-shadow: var(--neu-well);
+}
+.wave-bars i { background: var(--wave-base); }
+.wave-fill .wave-bars i,
+.stage-wave .wave-fill i { background: var(--accent); }
+.time { font-size: 11px; letter-spacing: 0.04em; color: var(--muted-2); }
+
+.stage-transport { gap: 12px; }
+.stage-transport .icon-btn { width: 42px; height: 42px; border-radius: 15px; }
+.stage-transport .stage-skip { width: 46px; height: 46px; border-radius: 16px; }
+.play-btn.stage-play {
+  width: 62px; height: 62px; border-radius: 22px;
+  box-shadow: var(--neu-raised), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.stage-range,
+.stage-volume {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--well-bg);
+  box-shadow: var(--neu-well);
+}
+
+/* ---------- watch card: head + inset viewport, nothing else ---------- */
+.watch-card {
+  border-radius: 30px;
+  padding: 14px;
+  gap: 12px;
+}
+.watch-head { padding: 2px 4px; }
+.watch-mark {
+  background: var(--glass-fill);
+  border-radius: 14px;
+  box-shadow: var(--neu-raised), var(--neu-hair);
+}
+.watch-label { letter-spacing: 0.16em; color: var(--text); font-weight: 500; }
+.watch-tools .icon-btn { width: 40px; height: 40px; border-radius: 14px; }
+.watch-frame {
+  padding: 8px;
+  border-radius: 22px;
+  background: var(--well-bg);
+  box-shadow: var(--neu-well);
+}
+.stage-embed { border-radius: 15px; background: #12151c; }
+
+/* ---------- queue and rows ---------- */
+.queue { border-radius: 22px; padding: 10px; border: none; }
+.row { border-radius: 16px; border-color: transparent; }
+.row:hover { background: var(--glass-3); transform: none; box-shadow: var(--neu-raised), var(--neu-hair); }
+.q-item { border-radius: 16px; }
+.q-item:hover { background: var(--glass-3); transform: none; }
+.q-cover,
+.r-thumb { border-radius: 12px; box-shadow: var(--neu-well); }
+.col-head { letter-spacing: 0.12em; text-transform: uppercase; font-size: 10.5px; color: var(--muted-2); }
+.count { color: var(--muted-2); }
+.scroll,
+.queue::-webkit-scrollbar { background: transparent; }
+
+/* ---------- smaller screens: the same card, stacked ---------- */
+@media (max-width: 1100px) {
+  .stage-inner { grid-template-columns: clamp(180px, 38vw, 320px) minmax(0, 1fr); }
+}
+@media (max-width: 780px) {
+  .stage-inner { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .stage-art { aspect-ratio: 16 / 9; }
+  .stage-transport { flex-wrap: wrap; row-gap: 10px; }
+  .icon-btn { width: 44px; height: 44px; }   /* 44px is the touch target floor */
+}
+
+/* the way into watch mode reads as one more raised control on the surface */
+.watch-hint {
+  background: var(--glass-fill);
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--neu-raised), var(--neu-hair);
+  color: var(--accent-text);
+}
+.watch-hint:hover {
+  transform: none;
+  box-shadow: var(--neu-raised), var(--neu-hair), inset 0 0 0 1px var(--accent-dim);
+}
+.watch-hint:active { box-shadow: var(--neu-well); transform: none; }
+.stage-src,
+.sleep-chip,
+.stage-expand,
+.stage-close { border-radius: 14px; }

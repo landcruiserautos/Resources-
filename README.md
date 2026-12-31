@@ -137,6 +137,22 @@ difference between TikTok working and not.
 If a platform breaks after a site change, the order is: check that JSON, update
 the yt-dlp pin, redeploy. Extractor fixes land upstream in days.
 
+## The material
+
+Sonora is drawn as one soft-UI surface. The page, the cards and the controls
+share a single colour (`#E4E7EC` pale, `#262A32` dark), and every shape is
+pressed out of it with the same two shadows — white top-left, cool
+`#97A1B4` bottom-right — with `inset` versions for wells and pressed states.
+Ink is `#2F343C`, muted `#8F97A5`, and one orange `#FF7440` carries action.
+Geist and Geist Mono (SIL OFL, `static/fonts/`) set the type.
+
+Soft shadows are decoration, not boundaries: the research is blunt that twin
+blurred shadows measure around 1.6:1 against the surface, under the 3:1 WCAG
+2.2 asks of a control edge. So every control also carries a hairline edge
+(`--neu-hair`), a visible focus ring, and text at 4.5:1. Touch targets are
+44px below 780px.
+
+
 ## Watch mode (watch an embed when the server is refused)
 
 Some links cannot be extracted from a datacenter at all, so Watch mode hands the
