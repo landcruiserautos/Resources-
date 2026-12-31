@@ -20,14 +20,21 @@
   --danger: #ff8f85;
 
   --surface: #262a32;
-  --glass-tint: linear-gradient(158deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 46%);
-  --glass-fill: #262a32;
-  --glass-2: #262a32;
-  --glass-3: #2c313a;
-  --line: rgba(255, 255, 255, 0.10);
-  --line-soft: rgba(255, 255, 255, 0.06);
-  --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  --blur: none;
+
+  /* liquid glass, dark: a smoked pane lit from the top-left */
+  --glass-body: rgba(38, 42, 50, 0.58);
+  --glass-tint: linear-gradient(152deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.02) 46%, rgba(255, 255, 255, 0.07));
+  --glass-fill: rgba(38, 42, 50, 0.58);
+  --glass-2: rgba(44, 49, 58, 0.55);
+  --glass-3: rgba(56, 62, 73, 0.62);
+  --glass-edge: rgba(255, 255, 255, 0.20);
+  --glass-refract: rgba(122, 208, 255, 0.30);
+  --glass-spec: rgba(255, 255, 255, 0.34);
+  --well-face: rgba(20, 23, 29, 0.42);
+  --line: rgba(255, 255, 255, 0.18);
+  --line-soft: rgba(255, 255, 255, 0.11);
+  --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  --blur: blur(10px) saturate(170%);
 
   /* the two shadows that make a shape; one palette for raised, one for pressed */
   --neu-raised: -6px -6px 16px rgba(255, 255, 255, 0.05), 8px 8px 20px rgba(0, 0, 0, 0.55);
@@ -44,7 +51,7 @@
 
   --r-shell: 34px;
   --r-panel: 24px;
-  --shadow: 14px 14px 34px rgba(0, 0, 0, 0.55), -10px -10px 30px rgba(255, 255, 255, 0.035);
+  --shadow: 0 22px 48px -26px rgba(0, 0, 0, 0.72);
 
   /* surfaces that differ per theme */
   --bg-image: radial-gradient(130% 90% at 50% -12%, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 62%);
@@ -1447,21 +1454,32 @@ body.playing .player {
   --danger: #b3261e;
 
   --surface: #e4e7ec;
-  --glass-tint: linear-gradient(158deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 46%);
-  --glass-fill: #e4e7ec;
-  --glass-2: #e4e7ec;
-  --glass-3: #eaedf2;
-  --line: rgba(47, 52, 60, 0.14);
-  --line-soft: rgba(47, 52, 60, 0.09);
-  --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --blur: none;
+
+  /* ---- liquid glass: a thin pane you look *through*, not a solid card ----
+     The fill is translucent, so the page and its colour reach the eye; the
+     specular sits on the top-left edge, a cool refracted edge on the bottom
+     right. Blur is deliberately small (9px): heavy blur makes milk, and the
+     whole point of the liquid look is that what is behind stays legible. */
+  --glass-body: rgba(255, 255, 255, 0.42);
+  --glass-tint: linear-gradient(152deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.04) 44%, rgba(255, 255, 255, 0.26));
+  --glass-fill: rgba(255, 255, 255, 0.42);
+  --glass-2: rgba(255, 255, 255, 0.30);
+  --glass-3: rgba(255, 255, 255, 0.55);
+  --glass-edge: rgba(255, 255, 255, 0.72);
+  --glass-refract: rgba(122, 208, 255, 0.42);
+  --glass-spec: rgba(255, 255, 255, 0.95);
+  --well-face: rgba(255, 255, 255, 0.26);
+  --line: rgba(255, 255, 255, 0.64);
+  --line-soft: rgba(255, 255, 255, 0.44);
+  --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --blur: blur(9px) saturate(185%);
 
   --neu-raised: -6px -6px 16px rgba(255, 255, 255, 0.95), 8px 8px 20px rgba(151, 161, 180, 0.45);
   --neu-well: inset 5px 5px 12px rgba(151, 161, 180, 0.50), inset -5px -5px 12px rgba(255, 255, 255, 0.92);
   --neu-hair: inset 0 0 0 1px rgba(47, 52, 60, 0.07);
   --well-bg: #dde1e8;
 
-  --shadow: -10px -10px 30px rgba(255, 255, 255, 0.95), 14px 14px 34px rgba(151, 161, 180, 0.45);
+  --shadow: 0 22px 48px -28px rgba(64, 79, 105, 0.55);
 
   --bg-image: radial-gradient(130% 90% at 50% -12%, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0) 62%);
   --track: rgba(47, 52, 60, 0.14);
@@ -2370,4 +2388,220 @@ body {
 /* the volume slider is the first thing to go when the row is tight */
 @media (max-width: 1100px) {
   .stage-volume { display: none; }
+}
+
+
+/* ============================================================
+   LIQUID GLASS — supersedes the moulded surface above
+   The page stays sharp; colour comes from two big soft blobs, and the
+   panes only blur 9–10px, so what is behind them is still readable. Each
+   pane carries four things that make glass read as glass rather than milk:
+     · a translucent body            — --glass-body
+     · a specular edge, top left     — inset 1px 1px 0 white
+     · a cool refracted edge, bottom — inset -1px -1px 0 cyan
+     · a soft coloured drop shadow   — --shadow
+   ============================================================ */
+
+/* the backdrop: a sharp page, colour from two blobs, nothing else blurred */
+.bg { display: none; }
+.grain { display: none; }
+body { background: var(--bg); background-image: none; }
+.blob {
+  opacity: 0.6;
+  filter: blur(72px);
+  animation: none;                 /* the drift was a glass-era flourish; a still backdrop reads cleaner behind sharp panes */
+}
+.blob-a { background: radial-gradient(circle, rgba(116, 202, 255, 0.55), transparent 68%); }
+.blob-b { background: radial-gradient(circle, rgba(255, 138, 88, 0.48), transparent 68%); }
+[data-theme="dark"] .blob-a { background: radial-gradient(circle, rgba(96, 176, 255, 0.32), transparent 68%); }
+[data-theme="dark"] .blob-b { background: radial-gradient(circle, rgba(255, 122, 66, 0.30), transparent 68%); }
+
+/* ---------- panes ---------- */
+.panel,
+.hero,
+.stage,
+.watch-card,
+.tracklist,
+.search,
+.toast,
+.now-card,
+.doc-page,
+.info-block {
+  background: var(--glass-body);
+  background-image:
+    radial-gradient(120% 82% at 6% -14%, var(--glass-spec), transparent 54%),
+    var(--glass-tint);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-panel);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.85),
+    inset -1px -1px 0 var(--glass-refract),
+    var(--shadow);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+/* ---------- wells: the same glass, pressed in ---------- */
+.url-form,
+.stage-wave,
+.queue,
+.rows,
+.progress-row,
+.stage-range,
+.slider,
+.eq,
+.eq-mini,
+.q-eq {
+  background: var(--well-face);
+  border: 1px solid var(--line-soft);
+  box-shadow:
+    inset 0 2px 6px rgba(64, 79, 105, 0.16),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(6px) saturate(140%);
+  -webkit-backdrop-filter: blur(6px) saturate(140%);
+}
+.url-form { border-radius: 18px; padding: 6px; }
+.stage-wave { border-radius: 999px; }
+
+/* ---------- buttons: glass that answers the finger ---------- */
+.icon-btn,
+.chip,
+.ghost-btn,
+.nav-item,
+.heart-btn,
+.side-toggle,
+.watch-hint,
+.sleep-chip {
+  background: var(--glass-3);
+  border: 1px solid var(--glass-edge);
+  color: var(--muted);
+  cursor: pointer;
+  box-shadow:
+    inset 1px 1px 0 var(--glass-spec),
+    inset -1px -1px 0 var(--glass-refract),
+    0 10px 22px -16px rgba(64, 79, 105, 0.6);
+  backdrop-filter: blur(8px) saturate(180%);
+  -webkit-backdrop-filter: blur(8px) saturate(180%);
+  transition:
+    transform 120ms var(--ease-out),
+    box-shadow 160ms var(--ease-out),
+    background 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+.icon-btn:hover,
+.chip:hover,
+.ghost-btn:hover,
+.heart-btn:hover,
+.watch-hint:hover,
+.sleep-chip:hover {
+  color: var(--text);
+  background: var(--glass-3);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 1px 1px 0 var(--glass-spec),
+    inset -1px -1px 0 var(--glass-refract),
+    0 14px 26px -16px rgba(64, 79, 105, 0.7);
+}
+/* the press is the answer: the pane compresses and the rim lights up */
+.icon-btn:active,
+.chip:active,
+.ghost-btn:active,
+.heart-btn:active,
+.watch-hint:active,
+.sleep-chip:active,
+.nav-item:active,
+.icon-btn[aria-pressed="true"],
+.chip[aria-pressed="true"],
+.heart-btn[aria-pressed="true"],
+.chip.is-active {
+  transform: scale(0.96);
+  background: var(--glass-2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4),
+    inset 0 -2px 10px var(--glass-refract);
+}
+.icon-btn:focus-visible,
+.chip:focus-visible,
+.ghost-btn:focus-visible,
+.heart-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.icon-btn { min-width: 40px; min-height: 40px; }
+.icon-btn .ic { pointer-events: none; }
+
+/* the one action colour: liquid orange, still glass */
+.play-btn,
+.url-form button[type="submit"],
+.btn-primary {
+  background: linear-gradient(150deg, #ffa273, #ff7440 52%, #e8531c);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 8px rgba(184, 58, 12, 0.4),
+    0 14px 26px -14px rgba(226, 92, 36, 0.75);
+  backdrop-filter: blur(8px) saturate(180%);
+  -webkit-backdrop-filter: blur(8px) saturate(180%);
+  transition: transform 120ms var(--ease-out), box-shadow 160ms var(--ease-out), filter 160ms var(--ease-out);
+}
+.play-btn:hover,
+.url-form button[type="submit"]:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.play-btn:active,
+.url-form button[type="submit"]:active {
+  transform: scale(0.95);
+  box-shadow:
+    inset 0 2px 10px rgba(150, 46, 8, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+}
+body.playing .play-btn { animation: none; }        /* the breathing ring fought the glass rim */
+
+/* ---------- watch card: liquid, with the platform's picture inside ---------- */
+.watch-card { border-radius: 30px; padding: 14px; gap: 12px; }
+.watch-mark {
+  background: var(--glass-3);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 1px 1px 0 var(--glass-spec),
+    inset -1px -1px 0 var(--glass-refract),
+    0 10px 20px -16px rgba(64, 79, 105, 0.6);
+}
+.watch-frame {
+  background: rgba(18, 22, 29, 0.92);
+  border: 1px solid var(--line-soft);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.35);
+  padding: 8px;
+}
+.stage-embed { border-radius: 15px; }
+
+/* ---------- the well in listen mode ---------- */
+.stage-art {
+  background: var(--well-face);
+  border: 1px solid var(--line-soft);
+  box-shadow:
+    inset 0 2px 8px rgba(64, 79, 105, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(6px) saturate(140%);
+  -webkit-backdrop-filter: blur(6px) saturate(140%);
+}
+.stage-art img,
+.stage-art .media-video { box-shadow: 0 8px 22px -14px rgba(24, 32, 48, 0.65); }
+
+/* focus mode: the veil must not blur the page back into milk */
+.focus-veil {
+  background: rgba(228, 231, 236, 0.72);          /* fallback where color-mix is missing */
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+}
+
+/* ---------- type on glass needs a touch more weight ---------- */
+.stage-titles b,
+.hero h1,
+.section-head h2 { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
+[data-theme="dark"] .stage-titles b,
+[data-theme="dark"] .hero h1,
+[data-theme="dark"] .section-head h2 { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn, .chip, .ghost-btn, .heart-btn, .play-btn, .nav-item { transition: none; }
 }
