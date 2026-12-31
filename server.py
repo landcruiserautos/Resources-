@@ -1093,6 +1093,7 @@ async def stream(
 async def art(
     img: str | None = Query(None, description="Artwork URL"),
     page: str | None = Query(None, description="Page to look artwork up from"),
+    probe: bool = Query(False, description="Report what happened instead of the image"),
 ):
     """Serve a cover image from this origin.
 
@@ -1103,22 +1104,38 @@ async def art(
     The fetch is best-effort by design. If our own request fails for any reason
     the browser is redirected to the CDN instead, so an artwork problem can
     never turn into a broken player: an image is decoration, not content.
-    """
-    try:
-        resolved = img
-        if not resolved and page and _is_valid_http_url(page):
-            resolved = _oembed(page).get("thumbnail") or None
-    except Exception:  # noqa: BLE001
-        resolved = img
 
+    `?probe=1` answers with what happened (host, upstream status, bytes) rather
+    than the picture, because this path fails differently in a serverless
+    runtime than it does locally and a 500 says nothing useful.
+    """
+    report: dict = {"ok": True, "resolved": img or None, "host": None, "upstream": None,
+                    "bytes": 0, "action": None, "error": None}
+
+    def answer(fallback_status: int, detail: str):
+        if probe:
+            report.update(ok=False, action="error", error=detail)
+            return JSONResponse(report, status_code=200)
+        raise HTTPException(status_code=fallback_status, detail=detail)
+
+    try:
+        if not report["resolved"] and page:
+            if not _is_valid_http_url(page):
+                return answer(400, "That doesn't look like a valid http(s) link.")
+            report["resolved"] = _oembed(page).get("thumbnail") or None
+    except Exception as e:  # noqa: BLE001
+        return answer(502, f"oEmbed lookup failed: {e}"[:300])
+
+    resolved = report["resolved"]
     if not resolved:
-        raise HTTPException(status_code=404, detail="No artwork for that link.")
+        return answer(404, "No artwork for that link.")
     if not _is_valid_http_url(resolved):
-        raise HTTPException(status_code=400, detail="That doesn't look like a valid image URL.")
+        return answer(400, "That doesn't look like a valid image URL.")
 
     host = (urlparse(resolved).netloc or "").split(":")[0].lower()
+    report["host"] = host
     if not _host_matches(host, ART_HOSTS):
-        raise HTTPException(status_code=403, detail=f"{host or 'that host'} is not fetched by Sonora.")
+        return answer(403, f"{host or 'that host'} is not fetched by Sonora.")
 
     headers = {"User-Agent": UA, "Accept": "image/*,*/*;q=0.8"}
     for suffix, referer in REFERERS.items():
@@ -1134,21 +1151,29 @@ async def art(
             **({"proxy": proxy} if proxy else {}),
         ) as client:
             res = await client.get(resolved, headers=headers)
+        report["upstream"] = res.status_code
         body = res.content[:ART_MAX] if res.status_code < 400 else b""
+        report["bytes"] = len(body)
         if body:
             media = (res.headers.get("content-type") or "image/jpeg").split(";")[0].strip()
             if not media.startswith("image/"):
                 media = "image/jpeg"
+            if probe:
+                report.update(action="served", media=media)
+                return JSONResponse(report)
             return Response(
                 content=body,
                 media_type=media,
                 headers={"Cache-Control": "public, max-age=86400, s-maxage=604800"},
             )
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as e:  # noqa: BLE001
+        report["error"] = f"{type(e).__name__}: {e}"[:300]
 
     # the CDN is reachable from the viewer, or the fetch was slow — let the
     # browser try it directly rather than showing no picture at all
+    if probe:
+        report.update(action="redirect")
+        return JSONResponse(report)
     return RedirectResponse(
         resolved,
         status_code=302,
