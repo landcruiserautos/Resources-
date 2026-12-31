@@ -1460,9 +1460,9 @@ body.playing .player {
      specular sits on the top-left edge, a cool refracted edge on the bottom
      right. Blur is deliberately small (9px): heavy blur makes milk, and the
      whole point of the liquid look is that what is behind stays legible. */
-  --glass-body: rgba(255, 255, 255, 0.42);
+  --glass-body: rgba(255, 255, 255, 0.30);
   --glass-tint: linear-gradient(152deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.04) 44%, rgba(255, 255, 255, 0.26));
-  --glass-fill: rgba(255, 255, 255, 0.42);
+  --glass-fill: rgba(255, 255, 255, 0.30);
   --glass-2: rgba(255, 255, 255, 0.30);
   --glass-3: rgba(255, 255, 255, 0.55);
   --glass-edge: rgba(255, 255, 255, 0.72);
@@ -1472,7 +1472,7 @@ body.playing .player {
   --line: rgba(255, 255, 255, 0.64);
   --line-soft: rgba(255, 255, 255, 0.44);
   --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --blur: blur(9px) saturate(185%);
+  --blur: blur(6px) saturate(195%);
 
   --neu-raised: -6px -6px 16px rgba(255, 255, 255, 0.95), 8px 8px 20px rgba(151, 161, 180, 0.45);
   --neu-well: inset 5px 5px 12px rgba(151, 161, 180, 0.50), inset -5px -5px 12px rgba(255, 255, 255, 0.92);
@@ -2604,4 +2604,65 @@ body.playing .play-btn { animation: none; }        /* the breathing ring fought 
 
 @media (prefers-reduced-motion: reduce) {
   .icon-btn, .chip, .ghost-btn, .heart-btn, .play-btn, .nav-item { transition: none; }
+}
+
+/* ---------- the specular sweep: liquid, without a page that twitches ----------
+   Only on hover or keyboard focus, only on transform + opacity, and never at
+   rest. The band is a pseudo-element so it cannot reflow anything, and it is
+   pointer-events: none so a tap always reaches the control underneath.
+   .hero is excluded on purpose: its ::before/::after already carry the paste
+   form's spotlight, and stacking a second sweep there muddies both. */
+.stage::after,
+.watch-card::after,
+.panel:not(.hero)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 34%,
+    rgba(255, 255, 255, 0.42) 47%,
+    rgba(255, 255, 255, 0.62) 50%,
+    rgba(255, 255, 255, 0.42) 53%,
+    rgba(255, 255, 255, 0) 66%
+  );
+  transform: translateX(-130%);
+}
+[data-theme="dark"] .stage::after,
+[data-theme="dark"] .watch-card::after,
+[data-theme="dark"] .panel:not(.hero)::after {
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 34%,
+    rgba(255, 255, 255, 0.10) 47%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 255, 255, 0.10) 53%,
+    rgba(255, 255, 255, 0) 66%
+  );
+}
+.stage:hover::after,
+.watch-card:hover::after,
+.panel:not(.hero):hover::after,
+.stage:focus-within::after,
+.watch-card:focus-within::after,
+.panel:not(.hero):focus-within::after {
+  animation: glass-sweep 900ms var(--ease-out) 1 both;
+}
+.panel:not(.hero) { position: relative; }
+.watch-card { position: relative; }
+
+@keyframes glass-sweep {
+  0%   { transform: translateX(-130%); opacity: 0; }
+  10%  { opacity: 0.85; }
+  70%  { opacity: 0.5; }
+  100% { transform: translateX(130%); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage::after,
+  .watch-card::after,
+  .panel:not(.hero)::after { display: none; content: none; }
 }
