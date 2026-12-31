@@ -105,6 +105,7 @@ const heroIdle900 = get(hero, "margin-top", 900);
 // playing state: stage open
 document.body.classList.add("stage-open");
 const stagePlaying1280 = get(stage, "margin-top", 1280);
+const stageInner = document.querySelector(".stage-inner");
 
 // collapsed sidebar geometry (class-driven, so it applies at any width)
 const rootEl = document.documentElement;
@@ -124,6 +125,16 @@ const cases = [
   ["idle hero is centred on desktop", heroIdle1280, "auto"],
   ["idle hero is not centred on small screens", heroIdle900 === "auto", false],
   ["playing stage is centred on desktop", stagePlaying1280, "auto"],
+  // ---- phone layout: the card stacks, and the row that cannot fit is thinned
+  ["phone: stage stacks the well above the body", at(stageInner, "grid-template-columns", 390).value, "minmax(0, 1fr)"],
+  ["tablet: stage keeps two columns", (() => {
+    const cols = at(stageInner, "grid-template-columns", 1000).value;
+    return cols.includes("clamp(") && cols.includes("minmax(");
+  })(), true],
+  ["phone: volume slider is gone", at(document.getElementById("stageVolume"), "display", 390).value, "none"],
+  ["phone: shuffle is gone from the transport", at(document.getElementById("stageShuffle"), "display", 390).value, "none"],
+  ["phone: the play button grows, it does not shrink", at(document.getElementById("stagePlay"), "width", 390).value, "56px"],
+  ["phone: the well keeps 16:9", at(document.querySelector(".stage-art"), "aspect-ratio", 390).value, "16 / 9"],
 ];
 rootEl.classList.remove("side-collapsed");
 console.log("\nresponsive panels");

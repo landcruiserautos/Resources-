@@ -2666,3 +2666,89 @@ body.playing .play-btn { animation: none; }        /* the breathing ring fought 
   .watch-card::after,
   .panel:not(.hero)::after { display: none; content: none; }
 }
+
+
+/* ============================================================
+   PHONE + TABLET LAYOUT
+   From the screenshot: at 821–1100px the focus card still split into a fixed
+   320px well and a squeezed text column, the head's tool cluster crowded the
+   right edge, and the transport row ran out of room long before it wrapped.
+   Below 900 the card stacks — well on top, transport underneath — because a
+   16:9 well and a transport row cannot share one line at that width.
+   ============================================================ */
+
+/* tablet / desktop-mode phone: let the well take the space it needs */
+@media (max-width: 1100px) and (min-width: 821px) {
+  body.focus-mode .stage-inner { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  body.focus-mode .stage-art { width: 100%; }
+}
+
+/* phones: one column, the well on top */
+@media (max-width: 900px) {
+  .stage-inner,
+  body.focus-mode .stage-inner {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 14px;
+    padding: 14px;
+  }
+  .stage-art,
+  body.focus-mode .stage-art {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    justify-self: stretch;
+  }
+  .stage-body,
+  body.focus-mode .stage-body { gap: 10px; }
+
+  /* the head keeps one line: source pill and equaliser are the first to go */
+  .stage-head { gap: 10px; align-items: flex-start; }
+  .stage-src,
+  .stage-eq { display: none; }
+  .stage-tools { gap: 6px; flex-wrap: nowrap; }
+  .stage-titles b {
+    font-size: clamp(17px, 4.4vw, 22px);
+    line-height: 1.2;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .stage-titles small { font-size: 12px; }
+
+  .stage-progress { gap: 8px; }
+  .stage-wave { height: 40px; padding: 0 10px; }
+  .time { min-width: 36px; font-size: 10.5px; }
+
+  .stage-transport { gap: 10px; flex-wrap: nowrap; }
+  .stage-transport .icon-btn { width: 44px; height: 44px; }
+  .stage-transport .stage-skip { width: 46px; height: 46px; }
+  .play-btn.stage-play { width: 56px; height: 56px; border-radius: 20px; }
+  .stage-tools-right .stage-volume { display: none; }
+}
+
+/* small phones: drop the duplicated modes rather than squeeze the row flat */
+@media (max-width: 520px) {
+  .stage-transport { justify-content: space-between; gap: 6px; }
+  #stageShuffle,
+  #stageRepeat,
+  .stage-like { display: none; }
+  .stage-tools-right { min-width: 0; }
+  .stage-inner { padding: 12px; gap: 12px; }
+  .stage-progress { gap: 6px; }
+  .time { min-width: 32px; }
+  .stage-head .icon-btn,
+  .stage-tools .icon-btn { width: 40px; height: 40px; }
+}
+
+/* the bottom bar has the same problem at that width */
+@media (max-width: 640px) {
+  .player { padding: 8px 14px; gap: 12px; }
+  .ctrl-btns { gap: 10px; }
+  .player .now-cover { width: 46px; height: 46px; }
+  .player .now-meta b { font-size: 13.5px; }
+  .player .now-meta small { font-size: 11.5px; }
+  .player .ctrl-btns .icon-btn { width: 40px; height: 40px; }
+}
