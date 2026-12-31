@@ -597,7 +597,7 @@ els.form.addEventListener("submit", async (e) => {
       artist: data.artist || "",
       source: data.source || "Web",
       duration: data.duration || 0,
-      cover: data.thumbnail || null,
+      cover: data.art || data.thumbnail || null,
       audio: data.audio_url,
       audioProxy: data.proxy_url || "",
       forceProxy: !!data.requires_proxy,
@@ -637,6 +637,47 @@ document.getElementById("chips").addEventListener("click", (e) => {
 });
 
 // ---------------------------------------------------------------- stage
+// Artwork can fail for reasons that have nothing to do with the page: TikTok's
+// CDN refuses a hotlink, YouTube's URLs are signed, Instagram wants a token.
+// One retry through /api/art (which fetches server-side with the right referer)
+// covers all three; if that fails too, the well shows the platform's mark, so an
+// empty frame reads as "no picture yet" instead of a broken image.
+const artTries = new WeakMap();
+
+function sourceMark(t) {
+  const s = String(t?.source || "").toLowerCase();
+  if (s.includes("tiktok")) return "i-tiktok";
+  if (s.includes("instagram")) return "i-compass";
+  if (s.includes("soundcloud")) return "i-radio";
+  if (s.includes("x") || s.includes("twitter")) return "i-x";
+  return "i-play";
+}
+
+function paintArt(img, t) {
+  const fallback = img.parentElement?.querySelector(".cover-fallback");
+  const cover = t && t.cover;
+  artTries.delete(img);
+  if (fallback) {
+    fallback.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#${sourceMark(t)}"/></svg>`;
+  }
+  if (!cover) { img.removeAttribute("src"); return; }
+
+  img.classList.remove("loaded");
+  img.onload = () => img.classList.add("loaded");
+  img.onerror = () => {
+    img.classList.remove("loaded");
+    const tried = artTries.get(img) || 0;
+    if (tried === 0 && t.page_url) {
+      artTries.set(img, 1);
+      img.src = `/api/art?page=${encodeURIComponent(t.page_url)}`;
+      return;
+    }
+    img.removeAttribute("src");
+  };
+  img.src = cover;
+  if (img.complete && img.naturalWidth) img.classList.add("loaded");
+}
+
 function syncStage() {
   const t = state.tracks[state.index];
   if (!t) return;
@@ -647,12 +688,7 @@ function syncStage() {
 
   const img = els.stageArt;
   img.classList.remove("loaded");
-  if (t.cover) {
-    img.onload = () => img.classList.add("loaded");
-    img.onerror = () => img.removeAttribute("src");
-    img.src = t.cover;
-    if (img.complete && img.naturalWidth) img.classList.add("loaded");
-  } else img.removeAttribute("src");
+  paintArt(img, t);
 
   renderWave(t);
 

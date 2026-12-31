@@ -239,6 +239,77 @@ def _is_known_page(url: str) -> bool:
     return _host_matches(host, PAGE_HOSTS)
 
 
+# --------------------------------------------------------------------------
+# artwork
+#
+# A resolved track often arrives with no picture at all: TikTok only carries a
+# thumbnail when the rehydrated page exposes one, YouTube hides it behind a
+# signature, Instagram needs a token. Those same platforms publish an oEmbed
+# document that *does* carry a thumbnail, so that is the fallback — and it also
+# gives us a real title instead of "Untitled audio".
+#
+# The image is then served from this origin. Several of those CDNs 403 a browser
+# hotlink, and a same-origin URL keeps the referer off the request. Only
+# allow-listed hosts are fetched, so this cannot become an open relay.
+# --------------------------------------------------------------------------
+ART_HOSTS = PROXY_HOSTS + ("ggpht.com", "googleusercontent.com", "yt3.ggpht.com")
+ART_MAX = 3 * 1024 * 1024
+
+OEMBED = (
+    (("youtube.com", "youtu.be"), "https://www.youtube.com/oembed?format=json&url={u}"),
+    (("tiktok.com",), "https://www.tiktok.com/oembed?url={u}"),
+    (("soundcloud.com",), "https://soundcloud.com/oembed?format=json&url={u}"),
+    (("vimeo.com",), "https://vimeo.com/api/oembed.json?url={u}"),
+)
+
+
+def _oembed(page: str) -> dict:
+    """Title, author and thumbnail from the platform's own oEmbed document.
+
+    Returns {} on anything unexpected: this is a fallback, never the reason a
+    track fails to load.
+    """
+    try:
+        host = (urlparse(page).netloc or "").split(":")[0].lower()
+    except Exception:
+        return {}
+    endpoint = next(
+        (tpl.format(u=quote(page, safe="")) for suffixes, tpl in OEMBED if _host_matches(host, suffixes)),
+        None,
+    )
+    if not endpoint:
+        return {}
+    proxy = _proxy()
+    try:
+        with httpx.Client(follow_redirects=True, timeout=httpx.Timeout(5.0), **( {"proxy": proxy} if proxy else {})) as client:
+            res = client.get(endpoint, headers={"User-Agent": UA, "Accept": "application/json"})
+        if res.status_code >= 400:
+            return {}
+        data = res.json()
+    except Exception:  # noqa: BLE001
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {
+        "title": str(data.get("title") or ""),
+        "author": str(data.get("author_name") or ""),
+        "thumbnail": str(data.get("thumbnail_url") or data.get("thumbnail") or ""),
+    }
+
+
+def _art_url(img: str | None) -> str | None:
+    """Same-origin path for an artwork URL we are willing to fetch."""
+    if not img or not _is_valid_http_url(img):
+        return None
+    try:
+        host = (urlparse(img).netloc or "").split(":")[0].lower()
+    except Exception:
+        return None
+    if not _host_matches(host, ART_HOSTS):
+        return None
+    return f"/api/art?img={quote(img, safe='')}"
+
+
 def _proxy_for(url: str, page: str | None = None, kind: str = "audio") -> dict:
     """Proxy path for a media URL, plus whether the browser must use it.
 
@@ -630,13 +701,25 @@ def extract(url: str = Query(..., description="TikTok / Instagram / YouTube / ..
         title,
     )
 
+    # a thin resolve (TikTok especially) has no picture and no real title; the
+    # platform's oEmbed document usually has both
+    thumbnail = info.get("thumbnail")
+    if not thumbnail or title == "Untitled audio":
+        meta = _oembed(info.get("webpage_url") or url)
+        if title == "Untitled audio" and meta.get("title"):
+            title = _clean_title(meta["title"], source)
+        if not artist and meta.get("author"):
+            artist = _clean_artist(meta["author"], title)
+        thumbnail = thumbnail or (meta.get("thumbnail") or None)
+
     return JSONResponse(
         {
             "ok": True,
             "title": title,
             "artist": artist,
             "duration": duration,
-            "thumbnail": info.get("thumbnail"),
+            "thumbnail": thumbnail,
+            "art": _art_url(thumbnail),
             "source": source,
             "domain": domain,
             "page_url": info.get("webpage_url") or url,
@@ -1004,6 +1087,66 @@ async def stream(
             await client.aclose()
 
     return StreamingResponse(body(), status_code=status, headers=passing)
+
+
+@app.api_route("/api/art", methods=["GET", "HEAD"])
+async def art(
+    img: str | None = Query(None, description="Artwork URL"),
+    page: str | None = Query(None, description="Page to look artwork up from"),
+):
+    """Serve a cover image from this origin.
+
+    The browser gets one stable URL per picture: some of these CDNs refuse a
+    hotlinked image, and YouTube's are signed. When only a page is given, the
+    platform's oEmbed document names the image first.
+    """
+    if not img and page:
+        if not _is_valid_http_url(page):
+            raise HTTPException(status_code=400, detail="That doesn't look like a valid http(s) link.")
+        img = _oembed(page).get("thumbnail") or None
+    if not img:
+        raise HTTPException(status_code=404, detail="No artwork for that link.")
+    if not _is_valid_http_url(img):
+        raise HTTPException(status_code=400, detail="That doesn't look like a valid image URL.")
+
+    host = (urlparse(img).netloc or "").split(":")[0].lower()
+    if not _host_matches(host, ART_HOSTS):
+        raise HTTPException(status_code=403, detail=f"{host or 'that host'} is not fetched by Sonora.")
+
+    headers = {"User-Agent": UA, "Accept": "image/*,*/*;q=0.8"}
+    for suffix, referer in REFERERS.items():
+        if _host_matches(host, (suffix,)):
+            headers["Referer"] = referer
+            break
+
+    proxy = _proxy()
+    client = httpx.AsyncClient(
+        follow_redirects=True,
+        timeout=httpx.Timeout(10.0, read=15.0),
+        **({"proxy": proxy} if proxy else {}),
+    )
+    try:
+        res = await client.get(img, headers=headers)
+    except Exception as e:  # noqa: BLE001
+        await client.aclose()
+        raise HTTPException(status_code=502, detail=f"Could not reach the image host: {e}"[:200])
+    await client.aclose()
+
+    if res.status_code >= 400:
+        raise HTTPException(status_code=404, detail=f"The image host refused the request ({res.status_code}).")
+    body = res.content[:ART_MAX]
+    if not body:
+        raise HTTPException(status_code=404, detail="The image host returned nothing.")
+
+    media = (res.headers.get("content-type") or "image/jpeg").split(";")[0].strip()
+    if not media.startswith("image/"):
+        media = "image/jpeg"
+
+    return Response(
+        content=body,
+        media_type=media,
+        headers={"Cache-Control": "public, max-age=86400, s-maxage=604800"},
+    )
 
 
 @app.get("/api/health")

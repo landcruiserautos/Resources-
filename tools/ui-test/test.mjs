@@ -692,6 +692,37 @@ const malformed = await fetch(`${BASE}/api/stream?url=not-a-url`);
 check("/api/stream rejects a malformed url", malformed.status === 400, `${malformed.status}`);
 check("video entries carry a proxy slot", typeof dom.window.videoEntryFor === "function");
 
+// ---------------------------------------------------------------------------
+// artwork: the well must show the picture, and must survive a CDN that refuses
+// the browser (TikTok) by retrying through our own proxy
+// ---------------------------------------------------------------------------
+console.log("artwork");
+document.body.classList.add("stage-open");
+const stageArt = document.getElementById("stageArt");
+document.querySelectorAll(".row")[0].click();
+await new Promise((r) => setTimeout(r, 20));
+
+check("the well gets a picture once a track is painted", !!stageArt.getAttribute("src"), stageArt.getAttribute("src") || "(none)");
+check("the empty state carries the platform mark, not a note glyph",
+  !!document.querySelector(".stage-art .cover-fallback svg"), document.querySelector(".stage-art .cover-fallback")?.innerHTML?.slice(0, 40) || "(empty)");
+
+// the first failure must go through /api/art rather than giving up
+stageArt.dispatchEvent(new dom.window.Event("error"));
+const retried = stageArt.getAttribute("src") || "";
+check("a blocked image retries through /api/art", retried.startsWith("/api/art?page="), retried || "(none)");
+
+// and a second failure settles into the empty state instead of looping
+stageArt.dispatchEvent(new dom.window.Event("error"));
+check("the retry happens once, then the well settles", !stageArt.getAttribute("src"), stageArt.getAttribute("src") || "(none)");
+
+// the API half: an open relay is refused, an unsigned request is not guessed at
+const artBlocked = await fetch(`${BASE}/api/art?img=${encodeURIComponent("https://169.254.169.254/latest/meta-data")}`);
+check("/api/art refuses hosts outside the artwork allowlist", artBlocked.status === 403, `${artBlocked.status}`);
+const artNothing = await fetch(`${BASE}/api/art`);
+check("/api/art 4xx when there is nothing to fetch", artNothing.status >= 400 && artNothing.status < 500, `${artNothing.status}`);
+const artBad = await fetch(`${BASE}/api/art?img=not-a-url`);
+check("/api/art rejects a malformed image url", artBad.status === 400, `${artBad.status}`);
+
 check("no page errors after interaction", pageErrors.length === 0, pageErrors.join(" | "));
 
 if (failures) {

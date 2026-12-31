@@ -137,6 +137,24 @@ difference between TikTok working and not.
 If a platform breaks after a site change, the order is: check that JSON, update
 the yt-dlp pin, redeploy. Extractor fixes land upstream in days.
 
+### Artwork
+
+A resolved track often arrives with no picture: TikTok only carries a thumbnail
+when the rehydrated page exposes one, YouTube signs its, Instagram wants a
+token. So `/api/extract` falls back to the platform's **oEmbed** document
+(`youtube.com/oembed`, `tiktok.com/oembed`, `soundcloud.com/oembed`,
+`vimeo.com/api/oembed.json`), which carries a thumbnail and a real title, and
+returns an `art` path next to `thumbnail`.
+
+`/api/art?img=<url>` (or `?page=<url>` to look the image up first) serves the
+bytes from this origin with a week-long cache. That exists because several of
+those CDNs refuse a browser hotlink; a same-origin URL also keeps the referer
+off the request. Only allow-listed image hosts are fetched, so it is not an open
+relay (`/api/art?img=http://169.254.169.254/…` → 403). In the player, a failed
+image retries once through `/api/art?page=…` and then settles into the empty
+state, which shows the platform's mark rather than a note glyph.
+
+
 ## The material
 
 Sonora is drawn as one soft-UI surface. The page, the cards and the controls
