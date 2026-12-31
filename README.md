@@ -157,6 +157,12 @@ The frame is built by us, never from pasted HTML: fixed hosts, `sandbox`, `allow
 `referrerpolicy` and `loading` set in markup. Add a host by adding a rule to
 `watchTarget()` and a test to the suite — nothing else takes user input as markup.
 
+The surface is a card, not a caption: a header with the platform's mark and the
+word *Watch*, two controls (**open on the platform**, **leave**), and a 16:9
+viewport. No URL, no handle, no explanatory paragraph — the platform's own player
+already names what it is playing. Portrait videos (TikTok, Reels) letterbox inside
+the 16:9 frame by design.
+
 **What Watch mode costs** — and why it is a separate mode, not the player:
 
 - the platform owns seek, volume and the sound; our transport is hidden, not greyed
@@ -168,8 +174,8 @@ The frame is built by us, never from pasted HTML: fixed hosts, `sandbox`, `allow
   make posters
 
 TikTok's embed endpoint answers 400 to a request without a browser referer, which
-means it cannot be verified from a script — the note always carries an *Open on
-the platform* link for exactly that case.
+means it cannot be verified from a script — the header always carries an *open on
+the platform* control for exactly that case.
 
 ## TikTok and YouTube judge the IP — the honest situation
 

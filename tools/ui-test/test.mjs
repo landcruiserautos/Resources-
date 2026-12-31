@@ -540,20 +540,32 @@ watchBtn.click();
 check("watch mode loads the platform embed",
   embedStub.src === "https://www.tiktok.com/embed/v2/7717657060804021526"
   && !embedStub.hidden, embedStub.src);
+check("the embed lives inside the card, not the artwork slot",
+  !document.querySelector(".stage-art #stageEmbed"));
 check("watch mode marks the page and pauses our audio",
   document.body.classList.contains("watch-mode") && document.getElementById("audio").paused);
-check("watch mode names the platform in the stage",
-  /TikTok/.test(document.getElementById("stageTitle").textContent),
-  document.getElementById("stageTitle").textContent);
+check("the card wears the platform mark, not a raw url",
+  document.getElementById("watchMarkUse").getAttribute("href") === "#i-tiktok"
+  && document.getElementById("watchCard").hidden === false);
+check("no url or caption text is printed in watch mode",
+  !/tiktok\.com/.test(document.getElementById("watchCard").textContent)
+  && /^Watch$/.test(document.getElementById("watchCard").querySelector(".watch-label").textContent),
+  document.getElementById("watchCard").textContent.trim().slice(0, 60));
+check("the stage body is hidden while the embed plays",
+  document.body.classList.contains("watch-mode"));
 document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 check("Escape stops the embed instead of leaving it running",
   !document.body.classList.contains("watch-mode") && embedStub.hidden
   && embedStub.src === "about:blank", embedStub.src);
-check("the note explains that the transport is the platform's",
-  /platform's player/.test(document.getElementById("watchNote").textContent));
-check("the note offers the way out to the platform itself",
+check("the card offers the way out to the platform itself",
   document.getElementById("watchOpen").getAttribute("href")
-  === "https://www.tiktok.com/@sonoraplays/video/7717657060804021526");
+  === "https://www.tiktok.com/@sonoraplays/video/7717657060804021526"
+  && /TikTok/.test(document.getElementById("watchOpen").getAttribute("aria-label")));
+check("leaving hides the card again", (() => {
+  document.getElementById("watchExit").click();
+  return document.getElementById("watchCard").hidden === true
+    && !document.body.classList.contains("watch-mode");
+})());
 
 // ---- the health endpoint must expose what breaks first ---------------------
 const healthJson = await (await fetch(`${BASE}/api/health`)).json();

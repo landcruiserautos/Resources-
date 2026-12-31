@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=22" />
+  <link rel="stylesheet" href="/static/styles.css?v=23" />
   <script>
     /* paint the saved theme before first paint so there is no flash */
     try { localStorage.getItem("sonora-theme") === "dark" && (document.documentElement.dataset.theme = "dark"); } catch (e) {}
@@ -197,10 +197,6 @@
             <div class="stage-art">
               <img id="stageArt" alt="" referrerpolicy="no-referrer" />
               <video id="stageVideo" class="media-video" playsinline muted preload="none"></video>
-              <iframe id="stageEmbed" class="stage-embed" hidden title="Platform player"
-                      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                      allowfullscreen referrerpolicy="strict-origin-when-cross-origin"
-                      sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"></iframe>
               <span class="cover-fallback" aria-hidden="true">♪</span>
               <div class="stage-glow" aria-hidden="true"></div>
             </div>
@@ -241,14 +237,6 @@
                 <span class="time" id="stageRem">-0:00</span>
               </div>
 
-              <p class="watch-note" id="watchNote" hidden>
-                <span>Playing in the platform's player — seek, volume and the sound are theirs.</span>
-                <span class="watch-actions">
-                  <a id="watchOpen" href="#" target="_blank" rel="noopener noreferrer">Open on the platform ↗</a>
-                  <button type="button" id="watchExit" class="watch-exit">Leave Watch mode</button>
-                </span>
-              </p>
-
               <div class="stage-transport">
                 <button class="icon-btn" id="stageShuffle" type="button" aria-label="Shuffle" title="Shuffle">
                   <svg class="ic"><use href="#i-shuffle"/></svg>
@@ -277,6 +265,32 @@
                   <input class="slider stage-range stage-volume" id="stageVolume" type="range" min="0" max="100" value="80" aria-label="Volume" />
                 </span>
               </div>
+            </div>
+          </div>
+
+          <!-- watch mode: the platform owns the picture, we own the container -->
+          <div class="watch-card" id="watchCard" hidden>
+            <div class="watch-head">
+              <span class="watch-brand">
+                <span class="watch-mark"><svg class="ic"><use id="watchMarkUse" href="#i-play"/></svg></span>
+                <span class="watch-label">Watch</span>
+              </span>
+              <span class="watch-tools">
+                <a class="icon-btn" id="watchOpen" href="#" target="_blank" rel="noopener noreferrer"
+                   aria-label="Open on the platform" title="Open on the platform">
+                  <svg class="ic"><use href="#i-external"/></svg>
+                </a>
+                <button class="icon-btn" id="watchExit" type="button"
+                        aria-label="Leave Watch mode" title="Leave Watch mode">
+                  <svg class="ic"><use href="#i-x"/></svg>
+                </button>
+              </span>
+            </div>
+            <div class="watch-frame">
+              <iframe id="stageEmbed" class="stage-embed" hidden title="Platform player"
+                      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                      allowfullscreen referrerpolicy="strict-origin-when-cross-origin"
+                      sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"></iframe>
             </div>
           </div>
         </section>
@@ -424,7 +438,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="/static/app.js?v=24"></script>
+  <script src="/static/app.js?v=25"></script>
 
   <script type="application/ld+json">
 {
