@@ -640,11 +640,8 @@ document.getElementById("chips").addEventListener("click", (e) => {
 function syncStage() {
   const t = state.tracks[state.index];
   if (!t) return;
-  // in Watch mode the stage names the platform player, not a queue track
-  if (watchActive()) {
-    renderWave(t);
-    return;
-  }
+  // the stage body is hidden while an embed plays; nothing to paint
+  if (watchActive()) return;
   els.stageTitle.textContent = t.title;
   els.stageMeta.textContent = metaLine(t, "Unknown artist");
 
@@ -1563,14 +1560,14 @@ function watchTarget(rawUrl) {
     const q = new URLSearchParams({ rel: "0", modestbranding: "1" });
     if (Number.isFinite(secs) && secs > 0) q.set("start", String(secs));
     // nocookie: same player, no advertising cookie until the viewer interacts
-    return { kind: "video", label: "YouTube", src: `https://www.youtube-nocookie.com/embed/${id}?${q}` };
+    return { kind: "video", label: "YouTube", icon: "i-play", src: `https://www.youtube-nocookie.com/embed/${id}?${q}` };
   }
 
   // TikTok — /@user/video/ID
   if (host === "tiktok.com" || host.endsWith(".tiktok.com")) {
     const m = path.match(/\/video\/(\d{6,})/);
     if (!m) return null;
-    return { kind: "short", label: "TikTok", src: `https://www.tiktok.com/embed/v2/${m[1]}` };
+    return { kind: "short", label: "TikTok", icon: "i-tiktok", src: `https://www.tiktok.com/embed/v2/${m[1]}` };
   }
 
   // Instagram — /p/, /reel/, /tv/
@@ -1578,7 +1575,7 @@ function watchTarget(rawUrl) {
     const m = path.match(/\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
     if (!m) return null;
     const kind = m[1] === "p" ? "video" : "short";
-    return { kind, label: "Instagram", src: `https://www.instagram.com/${m[1]}/${m[2]}/embed/` };
+    return { kind, label: "Instagram", icon: "i-compass", src: `https://www.instagram.com/${m[1]}/${m[2]}/embed/` };
   }
 
   // Vimeo — /ID and /ID/hash
@@ -1586,7 +1583,7 @@ function watchTarget(rawUrl) {
     const parts = path.split("/").filter(Boolean);
     if (!parts.length || !/^\d{6,}$/.test(parts[0])) return null;
     const hash = parts[1] && /^[A-Za-z0-9]+$/.test(parts[1]) ? `?h=${parts[1]}` : "";
-    return { kind: "video", label: "Vimeo", src: `https://player.vimeo.com/video/${parts[0]}${hash}` };
+    return { kind: "video", label: "Vimeo", icon: "i-play", src: `https://player.vimeo.com/video/${parts[0]}${hash}` };
   }
 
   // SoundCloud — its player takes the page URL, which is what we already have
@@ -1595,7 +1592,7 @@ function watchTarget(rawUrl) {
       url: text, color: "#1ed760", auto_play: "true",
       hide_related: "true", show_comments: "false", show_teaser: "false",
     });
-    return { kind: "audio", label: "SoundCloud", src: `https://w.soundcloud.com/player/?${q}` };
+    return { kind: "audio", label: "SoundCloud", icon: "i-radio", src: `https://w.soundcloud.com/player/?${q}` };
   }
 
   // Facebook — the plugin endpoint takes any public video URL
@@ -1603,7 +1600,7 @@ function watchTarget(rawUrl) {
     const q = new URLSearchParams({
       href: text, show_text: "false", width: "560", height: "315", autoplay: "true",
     });
-    return { kind: "video", label: "Facebook", src: `https://www.facebook.com/plugins/video.php?${q}` };
+    return { kind: "video", label: "Facebook", icon: "i-play", src: `https://www.facebook.com/plugins/video.php?${q}` };
   }
 
   return null;
@@ -1615,8 +1612,9 @@ function watchRefs() {
   return {
     frame: document.getElementById("stageEmbed"),
     hint: document.getElementById("watchBtn"),
+    card: document.getElementById("watchCard"),
+    mark: document.getElementById("watchMarkUse"),
     open: document.getElementById("watchOpen"),
-    note: document.getElementById("watchNote"),
     exit: document.getElementById("watchExit"),
   };
 }
@@ -1637,16 +1635,19 @@ function enterWatch(rawUrl) {
   refs.frame.title = `${target.label} player`;
   refs.frame.hidden = false;
   document.body.classList.add("watch-mode");
-  if (refs.note) refs.note.hidden = false;
-  // some platforms refuse their own embed without a page referer: always offer the way out
-  if (refs.open) refs.open.href = watchUrl;
+  if (refs.card) refs.card.hidden = false;
+  if (refs.mark) refs.mark.setAttribute("href", `#${target.icon || "i-play"}`);
+  if (refs.open) {
+    // some platforms refuse their own embed without a page referer: always leave the way out
+    refs.open.href = watchUrl;
+    refs.open.setAttribute("aria-label", `Open on ${target.label}`);
+    refs.open.title = `Open on ${target.label}`;
+  }
   // the embed owns the sound: our element must never play over it
   try { audio.pause(); } catch { /* nothing playing */ }
   watchDeadVideo();
   setStage(true);
-  els.stageTitle.textContent = `Watching on ${target.label}`;
-  els.stageMeta.textContent = watchUrl.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 64);
-  setStatus("info", `Playing in the ${target.label} player — the platform owns the sound.`);
+  setStatus("info", `Watching on ${target.label}.`);
   return true;
 }
 
@@ -1670,7 +1671,7 @@ function exitWatch() {
     refs.frame.hidden = true;
   }
   document.body.classList.remove("watch-mode");
-  if (refs.note) refs.note.hidden = true;
+  if (refs.card) refs.card.hidden = true;
   watchUrl = "";
   paintVideoSurfaces();
   return true;
