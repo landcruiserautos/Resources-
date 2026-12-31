@@ -150,9 +150,11 @@ returns an `art` path next to `thumbnail`.
 bytes from this origin with a week-long cache. That exists because several of
 those CDNs refuse a browser hotlink; a same-origin URL also keeps the referer
 off the request. Only allow-listed image hosts are fetched, so it is not an open
-relay (`/api/art?img=http://169.254.169.254/…` → 403). In the player, a failed
-image retries once through `/api/art?page=…` and then settles into the empty
-state, which shows the platform's mark rather than a note glyph.
+relay (`/api/art?img=http://169.254.169.254/…` → 403). The fetch is best-effort:
+if our own request fails or is slow the browser is redirected to the CDN
+instead, because an artwork problem must never become a broken player. In the
+player, a failed image retries once through `/api/art?page=…` and then settles
+into the empty state, which shows the platform's mark rather than a note glyph.
 
 
 ## The material

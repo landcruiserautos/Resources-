@@ -23,7 +23,7 @@ import httpx
 import yt_dlp
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="Sonora", version="1.0.0")
@@ -1096,20 +1096,27 @@ async def art(
 ):
     """Serve a cover image from this origin.
 
-    The browser gets one stable URL per picture: some of these CDNs refuse a
-    hotlinked image, and YouTube's are signed. When only a page is given, the
-    platform's oEmbed document names the image first.
+    Two jobs. Find the picture when the caller only has a page (the platform's
+    oEmbed document names it), and hand the image over in a way the browser can
+    actually use — some of these CDNs refuse a hotlink, and YouTube's are signed.
+
+    The fetch is best-effort by design. If our own request fails for any reason
+    the browser is redirected to the CDN instead, so an artwork problem can
+    never turn into a broken player: an image is decoration, not content.
     """
-    if not img and page:
-        if not _is_valid_http_url(page):
-            raise HTTPException(status_code=400, detail="That doesn't look like a valid http(s) link.")
-        img = _oembed(page).get("thumbnail") or None
-    if not img:
+    try:
+        resolved = img
+        if not resolved and page and _is_valid_http_url(page):
+            resolved = _oembed(page).get("thumbnail") or None
+    except Exception:  # noqa: BLE001
+        resolved = img
+
+    if not resolved:
         raise HTTPException(status_code=404, detail="No artwork for that link.")
-    if not _is_valid_http_url(img):
+    if not _is_valid_http_url(resolved):
         raise HTTPException(status_code=400, detail="That doesn't look like a valid image URL.")
 
-    host = (urlparse(img).netloc or "").split(":")[0].lower()
+    host = (urlparse(resolved).netloc or "").split(":")[0].lower()
     if not _host_matches(host, ART_HOSTS):
         raise HTTPException(status_code=403, detail=f"{host or 'that host'} is not fetched by Sonora.")
 
@@ -1120,32 +1127,32 @@ async def art(
             break
 
     proxy = _proxy()
-    client = httpx.AsyncClient(
-        follow_redirects=True,
-        timeout=httpx.Timeout(10.0, read=15.0),
-        **({"proxy": proxy} if proxy else {}),
-    )
     try:
-        res = await client.get(img, headers=headers)
-    except Exception as e:  # noqa: BLE001
-        await client.aclose()
-        raise HTTPException(status_code=502, detail=f"Could not reach the image host: {e}"[:200])
-    await client.aclose()
+        async with httpx.AsyncClient(
+            follow_redirects=True,
+            timeout=httpx.Timeout(6.0, connect=4.0),
+            **({"proxy": proxy} if proxy else {}),
+        ) as client:
+            res = await client.get(resolved, headers=headers)
+        body = res.content[:ART_MAX] if res.status_code < 400 else b""
+        if body:
+            media = (res.headers.get("content-type") or "image/jpeg").split(";")[0].strip()
+            if not media.startswith("image/"):
+                media = "image/jpeg"
+            return Response(
+                content=body,
+                media_type=media,
+                headers={"Cache-Control": "public, max-age=86400, s-maxage=604800"},
+            )
+    except Exception:  # noqa: BLE001
+        pass
 
-    if res.status_code >= 400:
-        raise HTTPException(status_code=404, detail=f"The image host refused the request ({res.status_code}).")
-    body = res.content[:ART_MAX]
-    if not body:
-        raise HTTPException(status_code=404, detail="The image host returned nothing.")
-
-    media = (res.headers.get("content-type") or "image/jpeg").split(";")[0].strip()
-    if not media.startswith("image/"):
-        media = "image/jpeg"
-
-    return Response(
-        content=body,
-        media_type=media,
-        headers={"Cache-Control": "public, max-age=86400, s-maxage=604800"},
+    # the CDN is reachable from the viewer, or the fetch was slow — let the
+    # browser try it directly rather than showing no picture at all
+    return RedirectResponse(
+        resolved,
+        status_code=302,
+        headers={"Cache-Control": "public, max-age=300"},
     )
 
 

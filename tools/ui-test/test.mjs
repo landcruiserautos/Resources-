@@ -722,6 +722,11 @@ const artNothing = await fetch(`${BASE}/api/art`);
 check("/api/art 4xx when there is nothing to fetch", artNothing.status >= 400 && artNothing.status < 500, `${artNothing.status}`);
 const artBad = await fetch(`${BASE}/api/art?img=not-a-url`);
 check("/api/art rejects a malformed image url", artBad.status === 400, `${artBad.status}`);
+// an artwork problem must never become a broken player: either the bytes come
+// back, or the browser is sent to the CDN itself
+const artFallback = await fetch(`${BASE}/api/art?img=${encodeURIComponent("https://i1.sndcdn.com/artworks-test.jpg")}`, { redirect: "manual" });
+check("/api/art answers with bytes or a redirect, never an error",
+  artFallback.status === 200 || artFallback.status === 302, `${artFallback.status}`);
 
 check("no page errors after interaction", pageErrors.length === 0, pageErrors.join(" | "));
 
