@@ -33,6 +33,20 @@ const dom = new JSDOM(html, {
   resources: "usable",
   pretendToBeVisual: true,
   virtualConsole: vc,
+  // jsdom has no matchMedia: behave like a 390px phone so the drawer's
+  // width-dependent branch is the one under test
+  beforeParse(window) {
+    window.matchMedia = (query) => ({
+      media: query,
+      matches: /max-width: 640px/.test(query),
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent() { return false; },
+    });
+  },
 });
 
 await new Promise((resolve) => {
@@ -401,12 +415,13 @@ check("toggle expands it again",
 
 console.log("navigation");
 const navItems = [...document.querySelectorAll(".sidebar .nav-item")];
-check("every row can be named when the label is hidden",
-  navItems.length >= 8 && navItems.every((el) => (el.getAttribute("title") || "").length > 2
-    && (el.getAttribute("aria-label") || "").length > 2),
-  `${navItems.filter((el) => !el.getAttribute("title")).length} without a title`);
-check("the rail tooltip is the visible label",
-  document.querySelector('.nav-item[data-source="youtube"]').getAttribute("title") === "YouTube");
+check("every row keeps a name when the label is hidden",
+  navItems.length >= 8 && navItems.every((el) => (el.getAttribute("aria-label") || "").length > 2),
+  `${navItems.filter((el) => !((el.getAttribute("aria-label") || "").length > 2)).length} without a name`);
+check("the rail name is the label, not the letter X",
+  document.querySelector('.nav-item[data-source="youtube"]').getAttribute("aria-label") === "YouTube"
+  && document.querySelector('.nav-item[data-source="x"]').getAttribute("aria-label") === "X (formerly Twitter)",
+  document.querySelector('.nav-item[data-source="x"]').getAttribute("aria-label"));
 
 const sourceBtns = [...document.querySelectorAll(".nav-item[data-source]")];
 check("the source row starts pressed only once",
@@ -416,27 +431,47 @@ check("the source row starts pressed only once",
 const navToggle = document.getElementById("navToggle");
 const navScrim = document.getElementById("navScrim");
 const navColumn = document.getElementById("sidebar");
+const navClose = document.getElementById("navClose");
 const mainEl = document.querySelector("main.main");
+const barEl = document.querySelector(".nav-bar");
+
 check("the bar button names what it controls",
   navToggle.getAttribute("aria-controls") === "sidebar" && navToggle.getAttribute("aria-expanded") === "false");
-check("the drawer starts closed and the scrim hidden",
-  !rootEl.classList.contains("nav-open") && navScrim.hasAttribute("hidden"));
+check("the bar button keeps one name — aria-expanded carries the state",
+  navToggle.getAttribute("aria-label") === "Navigation", navToggle.getAttribute("aria-label"));
+check("the drawer has its own way out", !!navClose && navClose.getAttribute("aria-label") === "Close navigation");
+check("the drawer starts closed, hidden and out of the tab order",
+  !rootEl.classList.contains("nav-open") && navScrim.hasAttribute("hidden") && navColumn.hasAttribute("inert"));
 
 navToggle.click();
 check("the button opens the drawer",
   rootEl.classList.contains("nav-open") && navToggle.getAttribute("aria-expanded") === "true",
   navToggle.getAttribute("aria-expanded"));
 check("the scrim comes up with it", !navScrim.hasAttribute("hidden"));
-check("the page behind the drawer cannot be tabbed into", mainEl.hasAttribute("inert"));
-check("the button offers the way out", navToggle.getAttribute("aria-label") === "Close navigation",
-  navToggle.getAttribute("aria-label"));
-check("focus moves into the drawer",
-  document.activeElement === navColumn.querySelector(".nav-item"),
-  document.activeElement?.className || "(none)");
+check("the open drawer is a dialog", navColumn.getAttribute("role") === "dialog"
+  && navColumn.getAttribute("aria-modal") === "true" && navColumn.getAttribute("aria-label") === "Navigation menu",
+  `${navColumn.getAttribute("role")}/${navColumn.getAttribute("aria-modal")}`);
+check("the page behind it cannot be tabbed into",
+  mainEl.hasAttribute("inert") && barEl.hasAttribute("inert"),
+  `${mainEl.hasAttribute("inert")}/${barEl.hasAttribute("inert")}`);
+check("the open drawer itself is reachable", !navColumn.hasAttribute("inert"));
+check("focus lands on the close button", document.activeElement === navClose,
+  document.activeElement?.id || document.activeElement?.className || "(none)");
+
+// Tab is wrapped: from the last stop it returns to the first
+const stops = [...navColumn.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])')]
+  .filter((el) => dom.window.getComputedStyle(el).display !== "none");
+const lastStop = stops[stops.length - 1];
+lastStop.focus();
+document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+check("Tab wraps from the last stop to the first", document.activeElement === stops[0],
+  document.activeElement?.id || document.activeElement?.className || "(none)");
 
 document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 check("Escape closes the drawer",
   !rootEl.classList.contains("nav-open") && navScrim.hasAttribute("hidden") && !mainEl.hasAttribute("inert"));
+check("closing clears the dialog role", !navColumn.hasAttribute("role") && !navColumn.hasAttribute("aria-modal"));
+check("closing puts the drawer back out of the tab order", navColumn.hasAttribute("inert"));
 check("Escape returns focus to the button", document.activeElement === navToggle,
   document.activeElement?.id || "(none)");
 
@@ -445,12 +480,28 @@ navScrim.click();
 check("a tap on the scrim closes it too", !rootEl.classList.contains("nav-open") && !mainEl.hasAttribute("inert"));
 
 navToggle.click();
+navClose.click();
+check("the drawer's close button closes it",
+  !rootEl.classList.contains("nav-open") && document.activeElement === navToggle);
+
+navToggle.click();
 sourceBtns[2].click();
 check("choosing a source dismisses the drawer", !rootEl.classList.contains("nav-open"));
 check("the chosen source is the only pressed one",
   sourceBtns[2].getAttribute("aria-pressed") === "true"
   && sourceBtns.filter((b) => b.getAttribute("aria-pressed") === "true").length === 1,
   sourceBtns.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.source).join(","));
+
+// the rail's tooltip is built by app.js and positioned from the row
+const ytRow = document.querySelector('.nav-item[data-source="youtube"]');
+ytRow.dispatchEvent(new dom.window.Event("pointerenter"));
+const tip = document.getElementById("navTip");
+check("hovering a rail row shows its name",
+  !!tip && tip.dataset.show === "1" && tip.textContent === "YouTube",
+  tip ? `${tip.textContent}/${tip.dataset.show}` : "(no tip)");
+check("the tooltip is decoration, not content", tip.getAttribute("aria-hidden") === "true");
+ytRow.dispatchEvent(new dom.window.Event("pointerleave"));
+check("leaving hides it again", tip.dataset.show === "0");
 
 console.log("source filter");
 const ytBtn = document.querySelector('.nav-item[data-source="youtube"]');
@@ -477,6 +528,42 @@ check("source filter prunes the rail queue too", qItems().length < fullQueue, `$
 check("filtered rail only shows that source",
   qItems().length === 2 && qItems().every((el) => el.textContent.toLowerCase().includes("youtube")), `${qItems().length} items`);
 navFor("all").click();
+
+console.log("lists from the keyboard");
+const firstRow = document.querySelector(".row");
+check("a row is a real button to a keyboard", firstRow.getAttribute("role") === "button"
+  && firstRow.getAttribute("tabindex") === "0");
+const queueRows = qItems();
+check("a queue item is a real button too",
+  queueRows.length > 1 && queueRows.every((el) => el.getAttribute("role") === "button" && el.getAttribute("tabindex") === "0"),
+  `${queueRows.filter((el) => el.getAttribute("role") !== "button").length} without a role`);
+check("the playing row says so", document.querySelector(".row.active")?.getAttribute("aria-current") === "true");
+check("the playing queue item says so", document.querySelector("#queue .q-item.active")?.getAttribute("aria-current") === "true");
+check("the meter is hidden without moving the title",
+  dom.window.getComputedStyle(document.querySelector("#queue .q-item:not(.active) .q-eq")).visibility === "hidden");
+
+const targetRow = [...document.querySelectorAll(".row")][2];
+const beforeIndex = document.querySelector(".row.active")?.dataset.i;
+targetRow.focus();
+targetRow.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+check("Enter plays the focused row", document.querySelector(".row.active")?.dataset.i === targetRow.dataset.i,
+  `${beforeIndex} -> ${document.querySelector(".row.active")?.dataset.i}`);
+const queueTarget = [...document.querySelectorAll("#queue .q-item")][1];
+queueTarget.focus();
+queueTarget.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+check("Space plays the focused queue item, it does not toggle the transport",
+  document.querySelector("#queue .q-item.active")?.dataset.i === queueTarget.dataset.i,
+  document.querySelector("#queue .q-item.active")?.dataset.i);
+allBtn.click();
+
+// no rule may still paint the palette we replaced
+const cssText = [...document.styleSheets].map((s) => {
+  try { return [...s.cssRules].map((r) => r.cssText).join("\n"); } catch { return ""; }
+}).join("\n");
+check("the old green accent is gone from the stylesheet", !/30,\s*215,\s*96/.test(cssText)
+  && !/#1ed760|#12b981|#0ea5e9/i.test(cssText),
+  (cssText.match(/30,\s*215,\s*96|#1ed760|#12b981|#0ea5e9/gi) || []).slice(0, 3).join(" "));
+check("every focus ring is the accent", /:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--accent\)/.test(cssText));
 check("clearing the filter restores the rail", qItems().length === fullQueue, `${qItems().length} vs ${fullQueue}`);
 document.getElementById("filterInput").value = "zzzz-no-match";
 document.getElementById("filterInput").dispatchEvent(new dom.window.Event("input", { bubbles: true }));

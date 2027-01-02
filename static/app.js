@@ -155,7 +155,8 @@ function renderRows() {
   els.rows.innerHTML = list.map(({ t, i }, visIdx) => {
     const active = i === state.index;
     return `
-    <div class="row ${active ? "active" : ""}" data-i="${i}" style="--i:${visIdx}" role="button" tabindex="0">
+    <div class="row ${active ? "active" : ""}" data-i="${i}" style="--i:${visIdx}" role="button" tabindex="0"
+         ${active ? 'aria-current="true"' : ""}>
       <span class="r-idx">
         <span class="num">${i + 1}</span>
         <svg class="ic hover-play" style="width:14px;height:14px"><use href="#i-play"/></svg>
@@ -198,7 +199,8 @@ function renderQueue() {
   els.queue.innerHTML = list.map(({ t, i }, visIdx) => {
     const active = i === state.index;
     return `
-    <div class="q-item ${active ? "active" : ""}" data-i="${i}" style="--i:${visIdx}">
+    <div class="q-item ${active ? "active" : ""}" data-i="${i}" style="--i:${visIdx}" role="button" tabindex="0"
+         ${active ? 'aria-current="true"' : ""}>
       ${coverFor(t, "q-cover")}
       <span class="q-meta">
         <span class="q-title">${esc(t.title)}</span>
@@ -449,6 +451,20 @@ audio.addEventListener("error", () => {
 });
 
 // ---------------------------------------------------------------- events: rows / queue
+// rows and queue items are divs with role="button": they need the key press that
+// a real button would give them
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
+  const target = e.target instanceof Element ? e.target : null;
+  if (!target) return;
+  if (target.closest("button, a, input, textarea, select")) return;
+  const item = target.closest("[data-i]");
+  if (!item) return;
+  e.preventDefault();
+  e.stopPropagation();          // the window handler would also toggle playback
+  playIndex(Number(item.dataset.i));
+});
+
 function bindListClick(container) {
   container.addEventListener("click", (e) => {
     const likeBtn = e.target.closest("[data-like]");
@@ -1108,18 +1124,22 @@ document.querySelectorAll(".nav-item[data-source]").forEach((btn) => {
     state.sourceFilter = btn.dataset.source;
     renderRows();
     renderQueue();
-    closeNav();          // a choice on a phone should also dismiss the drawer
+    closeNav(true);      // a choice on a phone should also dismiss the drawer
   });
 });
 
 // ---------------------------------------------------------------- navigation
 // The rail (641–860px) shows icons only, so every row needs a name that
-// survives the label being hidden. The phone drawer is a layer over the page:
-// it closes on Escape, on the scrim, on the bar button and on choosing a
-// source, and focus goes back to the button that opened it.
+// survives the label being hidden; the rail draws its own tooltip because the
+// shell's overflow would clip a ::after.
+// The phone drawer is a modal sheet: role=dialog while it is up, the page
+// behind it inert, Tab wrapped inside it, and its own close button — a scrim
+// tap is not an affordance every user finds.
 const navToggle = $("#navToggle");
 const navScrim = $("#navScrim");
 const navColumn = $("#sidebar");
+const navClose = $("#navClose");
+const phoneMQ = typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 640px)") : null;
 
 function labelFor(el) {
   return (el.querySelector("span:not(.src-chip):not(.side-link-out)")?.textContent || "").trim();
@@ -1128,19 +1148,20 @@ function labelFor(el) {
 document.querySelectorAll(".sidebar .nav-item").forEach((el) => {
   // a one-letter label ("X") is a bad tooltip and a worse accessible name
   const label = el.dataset.navLabel || labelFor(el);
-  if (!label) return;
-  if (!el.getAttribute("title")) el.setAttribute("title", label);
-  if (!el.getAttribute("aria-label")) el.setAttribute("aria-label", label);
+  if (label && !el.getAttribute("aria-label")) el.setAttribute("aria-label", label);
 });
 
 function navOpen() {
   return document.documentElement.classList.contains("nav-open");
 }
 
-// the page behind the drawer must not be tabbable — a hand-rolled drawer that
-// only looks right leaks focus into the queue behind it
+// every sibling of the sheet, not just the main column: the bar's hamburger is
+// behind the scrim too, so it must not be tabbable either. The scrim itself
+// stays live — that is the tap-out.
+const BEHIND = [".nav-bar", "main.main", ".rightbar"];
+
 function setBehind(inert) {
-  ["main.main", ".rightbar"].forEach((sel) => {
+  BEHIND.forEach((sel) => {
     const el = document.querySelector(sel);
     if (!el) return;
     if (inert) el.setAttribute("inert", "");
@@ -1148,41 +1169,124 @@ function setBehind(inert) {
   });
 }
 
+function setDialog(on) {
+  if (!navColumn) return;
+  if (on) {
+    navColumn.setAttribute("role", "dialog");
+    navColumn.setAttribute("aria-modal", "true");
+    navColumn.setAttribute("aria-label", "Navigation menu");
+  } else {
+    navColumn.removeAttribute("role");
+    navColumn.removeAttribute("aria-modal");
+    navColumn.removeAttribute("aria-label");
+  }
+}
+
+function focusables() {
+  if (!navColumn) return [];
+  return [...navColumn.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+    .filter((el) => {
+      const cs = getComputedStyle(el);
+      return cs.display !== "none" && cs.visibility !== "hidden";
+    });
+}
+
+// a closed drawer on a phone is only translated off-screen, so without this its
+// links stay in the tab order — and the same element is a permanent column on
+// a desktop, where it must stay reachable
+function syncDrawerState() {
+  if (!navColumn) return;
+  const phone = !!(phoneMQ && phoneMQ.matches);
+  if (phone && !navOpen()) navColumn.setAttribute("inert", "");
+  else navColumn.removeAttribute("inert");
+}
+
 function closeNav(restoreFocus) {
-  if (!navOpen()) return;
+  if (!navOpen()) { syncDrawerState(); return; }
   document.documentElement.classList.remove("nav-open");
   if (navScrim) navScrim.hidden = true;
+  setDialog(false);
   setBehind(false);
-  if (navToggle) {
-    navToggle.setAttribute("aria-expanded", "false");
-    navToggle.setAttribute("aria-label", "Open navigation");
-    if (restoreFocus) navToggle.focus({ preventScroll: true });
-  }
+  syncDrawerState();
+  if (navToggle) navToggle.setAttribute("aria-expanded", "false");
+  if (restoreFocus && navToggle) navToggle.focus({ preventScroll: true });
 }
 
 function openNav() {
   if (!navColumn || navOpen()) return;
   document.documentElement.classList.add("nav-open");
   if (navScrim) navScrim.hidden = false;
+  setDialog(true);
   setBehind(true);
-  if (navToggle) {
-    navToggle.setAttribute("aria-expanded", "true");
-    navToggle.setAttribute("aria-label", "Close navigation");
-    navToggle.setAttribute("aria-controls", "sidebar");
-  }
-  // focus lands on the first destination, so a keyboard user is inside the drawer
-  const first = navColumn.querySelector(".nav-item");
+  navColumn.removeAttribute("inert");
+  if (navToggle) navToggle.setAttribute("aria-expanded", "true");
+  // focus lands on the way out, so the first Tab moves into the list
+  const first = navClose || navColumn.querySelector(".nav-item");
   if (first) first.focus({ preventScroll: true });
 }
 
 navToggle?.addEventListener("click", () => (navOpen() ? closeNav(true) : openNav()));
 navScrim?.addEventListener("click", () => closeNav(true));
-// rotating a phone to landscape drops the drawer without leaving the page inert
-if (typeof window.matchMedia === "function") {
-  window.matchMedia("(max-width: 640px)").addEventListener("change", (e) => {
-    if (!e.matches) closeNav(false);
-  });
+navClose?.addEventListener("click", () => closeNav(true));
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab" || !navOpen()) return;
+  const list = focusables();
+  if (!list.length) return;
+  const first = list[0];
+  const last = list[list.length - 1];
+  if (!navColumn.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+
+if (phoneMQ) {
+  const onWidthChange = () => (phoneMQ.matches ? syncDrawerState() : closeNav(false));
+  if (phoneMQ.addEventListener) phoneMQ.addEventListener("change", onWidthChange);
+  else phoneMQ.addListener(onWidthChange);
 }
+syncDrawerState();
+
+// ---- the rail's tooltip: one floating pill, positioned from the row
+let navTipEl = null;
+function navTip() {
+  if (navTipEl) return navTipEl;
+  navTipEl = document.createElement("div");
+  navTipEl.className = "nav-tip";
+  navTipEl.id = "navTip";
+  navTipEl.setAttribute("role", "tooltip");
+  navTipEl.setAttribute("aria-hidden", "true");
+  document.body.appendChild(navTipEl);
+  return navTipEl;
+}
+
+function showTip(el) {
+  // whether it is visible is CSS's call: the pill only shows inside the rail
+  const label = el.dataset.navLabel || el.getAttribute("aria-label") || labelFor(el);
+  if (!label) return;
+  const tip = navTip();
+  tip.textContent = label;
+  tip.dataset.show = "1";
+  const r = el.getBoundingClientRect();
+  tip.style.left = `${Math.round(r.right + 12)}px`;
+  tip.style.top = `${Math.round(r.top + r.height / 2)}px`;
+}
+
+function hideTip() {
+  if (navTipEl) navTipEl.dataset.show = "0";
+}
+
+navTip();   // built once, hidden by CSS until the rail exists
+
+document.querySelectorAll(".sidebar .nav-item").forEach((el) => {
+  el.addEventListener("pointerenter", () => showTip(el));
+  el.addEventListener("focus", () => showTip(el));
+  el.addEventListener("pointerleave", hideTip);
+  el.addEventListener("blur", hideTip);
+});
+// a fixed pill would drift away from its row
+window.addEventListener("scroll", hideTip, { passive: true });
+window.addEventListener("resize", hideTip);
 
 // hero spotlight — the glass catches the cursor light
 const heroEl = document.querySelector(".hero");
@@ -1395,7 +1499,7 @@ async function savePoster() {
     const barW = 52, gap = 22;
     const totalW = bars.length * barW + (bars.length - 1) * gap;
     const grad = ctx.createLinearGradient(artX, artY, artX + artSize, artY + artSize);
-    grad.addColorStop(0, "#1ed760"); grad.addColorStop(1, "#0ea5e9");
+    grad.addColorStop(0, "#ff8a5c"); grad.addColorStop(1, "#ef5f26");   // the poster carries the accent
     ctx.fillStyle = grad;
     bars.forEach((frac, idx) => {
       const h = artSize * 0.52 * frac;

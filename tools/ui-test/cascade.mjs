@@ -157,7 +157,27 @@ const cases = [
     rootEl.classList.remove("nav-open");
     return t;
   })(), "none"],
-  ["nav: the drawer keeps a readable width", at(navColumnEl, "width", 390).value, "min(86vw, 320px)"],
+  ["nav: the drawer keeps a readable width", at(navColumnEl, "width", 390).value, "min(86vw, 300px)"],
+  ["nav: a closed drawer is out of the tab order", at(navColumnEl, "visibility", 390).value, "hidden"],
+  ["nav: opening it makes it visible", (() => {
+    rootEl.classList.add("nav-open");
+    const v = at(navColumnEl, "visibility", 390).value;
+    rootEl.classList.remove("nav-open");
+    return v;
+  })(), "visible"],
+  ["nav: the phone bar sticks to the top", at(document.querySelector(".nav-bar"), "position", 390).value, "sticky"],
+  ["nav: the shell no longer clips its sticky children", at(document.querySelector(".shell"), "overflow", 390).value, "visible"],
+  ["nav: the close button is phone-only", get(document.getElementById("navClose"), "display", 1280), "none"],
+  ["nav: the close button is there on a phone", get(document.getElementById("navClose"), "display", 390), "grid"],
+  ["nav: the rail tooltip only shows inside the rail", (() => {
+    const tip = document.getElementById("navTip");
+    if (!tip) return "missing";
+    tip.dataset.show = "1";
+    const rail = at(tip, "display", 760).value;
+    const wide = at(tip, "display", 1280).value;
+    tip.dataset.show = "0";
+    return `${rail}/${wide}`;
+  })(), "block/none"],
   ["nav: the scrim only shows when the drawer is up", (() => {
     const scrim = document.getElementById("navScrim");
     scrim.hidden = false;
