@@ -399,6 +399,59 @@ sideToggle.click();
 check("toggle expands it again",
   !rootEl.classList.contains("side-collapsed") && dom.window.localStorage.getItem("sonora-side") === "open");
 
+console.log("navigation");
+const navItems = [...document.querySelectorAll(".sidebar .nav-item")];
+check("every row can be named when the label is hidden",
+  navItems.length >= 8 && navItems.every((el) => (el.getAttribute("title") || "").length > 2
+    && (el.getAttribute("aria-label") || "").length > 2),
+  `${navItems.filter((el) => !el.getAttribute("title")).length} without a title`);
+check("the rail tooltip is the visible label",
+  document.querySelector('.nav-item[data-source="youtube"]').getAttribute("title") === "YouTube");
+
+const sourceBtns = [...document.querySelectorAll(".nav-item[data-source]")];
+check("the source row starts pressed only once",
+  sourceBtns.filter((b) => b.getAttribute("aria-pressed") === "true").length === 1,
+  sourceBtns.map((b) => `${b.dataset.source}:${b.getAttribute("aria-pressed")}`).join(" "));
+
+const navToggle = document.getElementById("navToggle");
+const navScrim = document.getElementById("navScrim");
+const navColumn = document.getElementById("sidebar");
+const mainEl = document.querySelector("main.main");
+check("the bar button names what it controls",
+  navToggle.getAttribute("aria-controls") === "sidebar" && navToggle.getAttribute("aria-expanded") === "false");
+check("the drawer starts closed and the scrim hidden",
+  !rootEl.classList.contains("nav-open") && navScrim.hasAttribute("hidden"));
+
+navToggle.click();
+check("the button opens the drawer",
+  rootEl.classList.contains("nav-open") && navToggle.getAttribute("aria-expanded") === "true",
+  navToggle.getAttribute("aria-expanded"));
+check("the scrim comes up with it", !navScrim.hasAttribute("hidden"));
+check("the page behind the drawer cannot be tabbed into", mainEl.hasAttribute("inert"));
+check("the button offers the way out", navToggle.getAttribute("aria-label") === "Close navigation",
+  navToggle.getAttribute("aria-label"));
+check("focus moves into the drawer",
+  document.activeElement === navColumn.querySelector(".nav-item"),
+  document.activeElement?.className || "(none)");
+
+document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+check("Escape closes the drawer",
+  !rootEl.classList.contains("nav-open") && navScrim.hasAttribute("hidden") && !mainEl.hasAttribute("inert"));
+check("Escape returns focus to the button", document.activeElement === navToggle,
+  document.activeElement?.id || "(none)");
+
+navToggle.click();
+navScrim.click();
+check("a tap on the scrim closes it too", !rootEl.classList.contains("nav-open") && !mainEl.hasAttribute("inert"));
+
+navToggle.click();
+sourceBtns[2].click();
+check("choosing a source dismisses the drawer", !rootEl.classList.contains("nav-open"));
+check("the chosen source is the only pressed one",
+  sourceBtns[2].getAttribute("aria-pressed") === "true"
+  && sourceBtns.filter((b) => b.getAttribute("aria-pressed") === "true").length === 1,
+  sourceBtns.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.source).join(","));
+
 console.log("source filter");
 const ytBtn = document.querySelector('.nav-item[data-source="youtube"]');
 const scBtn = document.querySelector('.nav-item[data-source="soundcloud"]');

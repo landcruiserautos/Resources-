@@ -29,7 +29,7 @@
   <meta name="theme-color" content="#e4e7ec" />
   <link rel="preload" href="/static/fonts/Geist-Regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/static/fonts/Geist-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/static/styles.css?v=29" />
+  <link rel="stylesheet" href="/static/styles.css?v=30" />
   <script>
     /* paint the saved theme before first paint so there is no flash */
     try { localStorage.getItem("sonora-theme") === "dark" && (document.documentElement.dataset.theme = "dark"); } catch (e) {}
@@ -100,10 +100,24 @@
   <div class="shell" id="shell">
     <div class="body">
       <!-- ======================= SIDEBAR ======================= -->
-      <aside class="sidebar">
+      <header class="nav-bar">
+        <span class="nav-bar-brand">
+          <span class="logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15"><path d="M9 17.5V5.2l9-1.8v11.3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="6.6" cy="17.5" r="2.6" fill="#fff"/><circle cx="15.6" cy="14.7" r="2.6" fill="#fff"/></svg>
+          </span>
+          <span class="nav-bar-word">Sonora</span>
+        </span>
+        <button class="icon-btn nav-toggle" id="navToggle" type="button"
+                aria-controls="sidebar" aria-expanded="false"
+                aria-label="Open navigation" title="Open navigation">
+          <svg class="ic"><use href="#i-list"/></svg>
+        </button>
+      </header>
+
+      <aside class="sidebar" id="sidebar">
         <div class="logo">
           <span class="logo-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="15" height="15"><path d="M9 17.5V5.2l9-1.8v11.3" stroke="#06210f" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="6.6" cy="17.5" r="2.6" fill="#06210f"/><circle cx="15.6" cy="14.7" r="2.6" fill="#06210f"/></svg>
+            <svg viewBox="0 0 24 24" width="15" height="15"><path d="M9 17.5V5.2l9-1.8v11.3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="6.6" cy="17.5" r="2.6" fill="#fff"/><circle cx="15.6" cy="14.7" r="2.6" fill="#fff"/></svg>
           </span>
           <span class="logo-word">Sonora</span>
           <button class="icon-btn side-toggle" id="sideToggle" type="button" aria-pressed="false"
@@ -123,7 +137,7 @@
           <button type="button" class="nav-item" data-source="tiktok"><span class="src-chip tiktok"><svg class="ic ic-sm"><use href="#i-mic"/></svg></span><span>TikTok</span></button>
           <button type="button" class="nav-item" data-source="instagram"><span class="src-chip instagram"><svg class="ic ic-sm"><use href="#i-compass"/></svg></span><span>Instagram</span></button>
           <button type="button" class="nav-item" data-source="youtube"><span class="src-chip youtube"><svg class="ic ic-sm"><use href="#i-play"/></svg></span><span>YouTube</span></button>
-          <button type="button" class="nav-item" data-source="x"><span class="src-chip x"><svg class="ic ic-sm"><use href="#i-x"/></svg></span><span>X</span></button>
+          <button type="button" class="nav-item" data-source="x" data-nav-label="X (formerly Twitter)"><span class="src-chip x"><svg class="ic ic-sm"><use href="#i-x"/></svg></span><span>X</span></button>
           <button type="button" class="nav-item" data-source="soundcloud"><span class="src-chip soundcloud"><svg class="ic ic-sm"><use href="#i-radio"/></svg></span><span>SoundCloud</span></button>
         </nav>
 
@@ -151,6 +165,7 @@
           </a>
         </div>
       </aside>
+      <div class="nav-scrim" id="navScrim" hidden></div>
 
       <!-- ======================= MAIN ======================= -->
       <main class="main">
@@ -441,7 +456,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="/static/app.js?v=27"></script>
+  <script src="/static/app.js?v=28"></script>
 
   <script type="application/ld+json">
 {

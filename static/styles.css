@@ -217,7 +217,7 @@ body {
 }
 .logo-mark {
   width: 34px; height: 34px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), #14b864 60%, #0ea5e9);
+  background: linear-gradient(150deg, #ffa273, #ef5f26);
   display: grid; place-items: center;
   box-shadow: 0 6px 18px rgba(30, 215, 96, 0.35);
   transition: transform var(--dur-base) var(--ease-out);
@@ -266,13 +266,11 @@ body {
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
-.nav-item:hover { background: var(--glass-2); color: var(--text); transform: translateX(3px); }
-.nav-item:active { transform: translateX(3px) scale(0.98); }
-.nav-item.active {
-  background: linear-gradient(90deg, rgba(30, 215, 96, 0.16), rgba(30, 215, 96, 0.05));
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px rgba(30, 215, 96, 0.25);
-}
+/* the row's look lives in the NAVIGATION block at the end of this file; these
+   are only the guarantees it must keep whatever else changes */
+.nav-item:hover { background: var(--nav-hover-bg); color: var(--text); }
+.nav-item:active { transform: none; }
+.nav-item.active { background: var(--nav-active-bg); color: var(--text); }
 
 /* source chips — a small coloured glyph per platform */
 .src-chip {
@@ -1535,11 +1533,8 @@ body.playing .player {
 }
 [data-theme="light"] .eyebrow { color: var(--accent-text); }
 
-[data-theme="light"] .nav-item.active {
-  background: linear-gradient(90deg, rgba(18, 185, 129, 0.18), rgba(18, 185, 129, 0.06));
-  box-shadow: inset 0 0 0 1px rgba(18, 185, 129, 0.3);
-}
-[data-theme="light"] .nav-item:hover { background: rgba(255, 255, 255, 0.6); }
+[data-theme="light"] .nav-item.active { background: var(--nav-active-bg); }
+[data-theme="light"] .nav-item:hover { background: var(--nav-hover-bg); }
 
 /* platform tints read darker on a light surface */
 [data-theme="light"] .src-chip { background: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 1px rgba(16, 19, 26, 0.08); }
@@ -2509,7 +2504,6 @@ body { background: var(--bg); background-image: none; }
 .heart-btn:active,
 .watch-hint:active,
 .sleep-chip:active,
-.nav-item:active,
 .icon-btn[aria-pressed="true"],
 .chip[aria-pressed="true"],
 .heart-btn[aria-pressed="true"],
@@ -2774,4 +2768,222 @@ body.playing .play-btn { animation: none; }        /* the breathing ring fought 
   }
   .watch-hint .ic { width: 14px; height: 14px; }
   .stage-watch { min-width: 44px; min-height: 44px; }
+}
+
+
+/* ============================================================
+   NAVIGATION
+   Desktop: a glass column, 40px rows, active = white pill + 3px orange bar.
+   Rail (≤860): icon only, tooltips set by app.js, the same white pill.
+   Phone (≤640): a top bar with one button, and the column becomes a drawer
+   over a scrim — Escape, the scrim and the button all close it, focus returns
+   to the button.
+   Source glyphs are monochrome and only take the accent when the row is
+   active: six brand colours on pale glass was a traffic light, and the X chip
+   was white-on-white.
+   ============================================================ */
+
+:root,
+[data-theme="dark"] {
+  --nav-active-bg: rgba(255, 255, 255, 0.14);
+  --nav-hover-bg: rgba(255, 255, 255, 0.08);
+  --nav-pill-edge: rgba(255, 255, 255, 0.1);
+  --nav-pill-lift: rgba(0, 0, 0, 0.35);
+  --nav-chip-edge: rgba(255, 255, 255, 0.14);
+}
+[data-theme="light"] {
+  --nav-active-bg: rgba(255, 255, 255, 0.97);
+  --nav-hover-bg: rgba(255, 255, 255, 0.45);
+  --nav-pill-edge: rgba(255, 255, 255, 0.9);
+  --nav-pill-lift: rgba(24, 32, 48, 0.16);
+  --nav-chip-edge: rgba(47, 52, 60, 0.16);   /* a white hairline vanishes on pale glass */
+}
+
+.sidebar {
+  background: var(--glass-body);
+  background-image:
+    radial-gradient(120% 82% at 6% -14%, var(--glass-spec), transparent 54%),
+    var(--glass-tint);
+  border-right: 1px solid var(--glass-edge);
+  box-shadow: inset 1px 0 0 var(--glass-spec), inset -1px 0 0 var(--glass-refract);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  padding: 18px 12px 14px;
+}
+
+/* ---- brand ---- */
+.logo { padding: 2px 6px 14px; gap: 10px; }
+.logo-mark {
+  width: 34px; height: 34px; border-radius: 12px;
+  background: linear-gradient(150deg, #ffa273, #ef5f26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 18px -10px rgba(226, 92, 36, 0.85);
+}
+.logo-mark svg { width: 16px; height: 16px; }
+.logo-word { font-size: 17px; letter-spacing: -0.01em; }
+.side-toggle { border-radius: 12px; }
+
+/* ---- rows ---- */
+.nav { gap: 2px; margin-top: 8px; }
+.nav-title { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.16em; padding: 0 10px 8px; }
+
+.nav-item {
+  position: relative;
+  background: none;
+  border: 1px solid transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: 12px;
+  padding: 9px 10px;
+  gap: 11px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  transform: none;
+  transition: background 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.nav-item:hover,
+.nav-item:focus-visible {
+  background: var(--nav-hover-bg);
+  color: var(--text);
+  transform: none;
+  box-shadow: none;
+  border-color: transparent;
+}
+.nav-item:active {
+  transform: none;
+  background: var(--nav-hover-bg);
+  box-shadow: none;
+}
+.nav-item[aria-pressed="true"],
+.nav-item.active {
+  background: var(--nav-active-bg);
+  color: var(--text);
+  font-weight: 600;
+  border-color: transparent;
+  box-shadow: 0 12px 24px -20px var(--nav-pill-lift), inset 0 0 0 1px var(--nav-pill-edge);
+}
+.nav-item[aria-pressed="true"]::before,
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 9px; bottom: 9px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- monochrome source glyphs ---- */
+.sidebar .src-chip,
+.sidebar .src-chip.all,
+.sidebar .src-chip.tiktok,
+.sidebar .src-chip.instagram,
+.sidebar .src-chip.youtube,
+.sidebar .src-chip.x,
+.sidebar .src-chip.soundcloud,
+.sidebar .src-chip.theme-chip,
+.sidebar .src-chip.focus-chip {
+  /* the TikTok follow badge is a link out, not a filter — it keeps its own dark
+     badge so it never reads as a seventh source */
+  background: transparent;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--nav-chip-edge);
+  border-radius: 8px;
+}
+.sidebar .nav-item:hover .src-chip,
+.sidebar .nav-item:focus-visible .src-chip { color: var(--text); transform: none; }
+.sidebar .nav-item[aria-pressed="true"] .src-chip,
+.sidebar .nav-item.active .src-chip {
+  color: var(--accent);
+  background: rgba(255, 116, 64, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 116, 64, 0.45);
+  transform: none;
+}
+
+.side-foot { border-top: 1px solid var(--line-soft); padding-top: 10px; margin-top: 10px; gap: 2px; }
+.side-link-out { opacity: 0.5; }
+
+/* ---- the phone bar (desktop: absent) ---- */
+.nav-bar { display: none; }
+.nav-scrim { display: none; }
+
+/* ---- rail: 641–860px, icons only, tooltip carries the name ---- */
+@media (max-width: 860px) and (min-width: 641px) {
+  .sidebar { padding: 16px 8px 12px; align-items: center; }
+  .logo { padding: 2px 0 12px; justify-content: center; }
+  .nav-item { justify-content: center; padding: 10px; }
+  .nav-item[aria-pressed="true"]::before,
+  .nav-item.active::before { left: 2px; top: 12px; bottom: 12px; }
+  .side-foot { align-items: center; width: 100%; }
+}
+
+/* ---- phone: one bar, and the column as a drawer ---- */
+@media (max-width: 640px) {
+  .nav-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--glass-body);
+    background-image: var(--glass-tint);
+    border-bottom: 1px solid var(--glass-edge);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+  }
+  .nav-bar-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; }
+  .nav-bar-word { font-family: var(--display); font-size: 16px; letter-spacing: -0.01em; }
+  .nav-toggle { margin-left: auto; min-width: 44px; min-height: 44px; border-radius: 14px; }
+
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: min(86vw, 320px);
+    z-index: 120;          /* over the player, the toast (95) and a focused card (88) */
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 16px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overflow-x: hidden;
+    border-right: 1px solid var(--glass-edge);
+    border-bottom: 0;
+    border-radius: 0 26px 26px 0;
+    transform: translateX(-102%);
+    transition: transform 300ms var(--ease-out);
+    box-shadow: 26px 0 60px -32px rgba(24, 32, 48, 0.5);
+  }
+  html.nav-open .sidebar { transform: none; }
+
+  /* the rail hid these; inside the drawer they come back */
+  .sidebar .logo-word { display: inline; }
+  .sidebar .search { display: flex; }
+  .sidebar .nav-title { display: block; }
+  .sidebar .nav-item span:not(.src-chip) { display: inline; }
+  .sidebar .nav-item { justify-content: flex-start; padding: 12px; min-height: 46px; }
+  .sidebar .nav { flex-direction: column; overflow: visible; gap: 2px; }
+  .sidebar .side-foot {
+    flex-direction: column;
+    margin: auto 0 0;          /* the TikTok link stays at the foot of the column */
+    padding-top: 10px;
+    width: auto;
+    align-items: stretch;
+  }
+  .side-toggle { display: none; }
+
+  .nav-scrim:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 119;
+    background: rgba(11, 18, 32, 0.38);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+  html.nav-open body { overflow: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar { transition: none; }
 }
