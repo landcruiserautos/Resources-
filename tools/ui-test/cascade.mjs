@@ -18,12 +18,18 @@ const { document, window } = dom.window;
 
 let VW = window.innerWidth || 1280;
 
-function specificity(sel) {
+// a selector list is scored per selector, not as one blob: counting every
+// class in ".a, .b, .c, …" scored a 8-way button group above a 2-way rule
+function spec(sel) {
   const ids = (sel.match(/#[\w-]+/g) || []).length;
   const classes = (sel.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g) || []).length;
   const bare = sel.replace(/#[\w-]+|\.[\w-]+|\[[^\]]+\]|::?[\w-]+(\([^)]*\))?/g, " ");
   const types = (bare.match(/\b[a-zA-Z][\w-]*\b/g) || []).length;
   return ids * 1e6 + classes * 1e3 + types;
+}
+
+function specificity(sel) {
+  return Math.max(...sel.split(",").map((s) => s.trim()).filter(Boolean).map(spec));
 }
 
 function applies(cond) {
@@ -112,6 +118,11 @@ const rootEl = document.documentElement;
 rootEl.classList.add("side-collapsed");
 const bodyEl = document.querySelector(".body");
 const navLabel = document.querySelector('.nav-item[data-source="all"] span:not(.src-chip)');
+const navColumnEl = document.getElementById("sidebar");
+const navActive = document.querySelector('.nav-item[aria-pressed="true"]'); // the filter tests above moved .active
+const cssText = [...document.styleSheets].map((s) => {
+  try { return [...s.cssRules].map((r) => r.cssText).join("\n"); } catch { return ""; }
+}).join("\n");
 
 const cases = [
   ["collapsed sidebar is a 68px rail", at(bodyEl, "grid-template-columns", 1280).value.startsWith("68px"), true],
@@ -135,6 +146,31 @@ const cases = [
   ["phone: shuffle is gone from the transport", at(document.getElementById("stageShuffle"), "display", 390).value, "none"],
   ["phone: the play button grows, it does not shrink", at(document.getElementById("stagePlay"), "width", 390).value, "56px"],
   ["phone: the well keeps 16:9", at(document.querySelector(".stage-art"), "aspect-ratio", 390).value, "16 / 9"],
+  // ---- navigation: desktop column, rail, phone drawer
+  ["nav: the bar is absent on a desktop", get(document.querySelector(".nav-bar"), "display", 1280), "none"],
+  ["nav: the bar is there on a phone", get(document.querySelector(".nav-bar"), "display", 390), "flex"],
+  ["nav: the drawer is off-canvas at rest", at(navColumnEl, "transform", 390).value, "translateX(-102%)"],
+  ["nav: the drawer is fixed, not a strip in the flow", at(navColumnEl, "position", 390).value, "fixed"],
+  ["nav: opening the drawer brings it back", (() => {
+    rootEl.classList.add("nav-open");
+    const t = at(navColumnEl, "transform", 390).value;
+    rootEl.classList.remove("nav-open");
+    return t;
+  })(), "none"],
+  ["nav: the drawer keeps a readable width", at(navColumnEl, "width", 390).value, "min(86vw, 320px)"],
+  ["nav: the scrim only shows when the drawer is up", (() => {
+    const scrim = document.getElementById("navScrim");
+    scrim.hidden = false;
+    const shown = at(scrim, "display", 390).value;
+    scrim.hidden = true;
+    return shown;
+  })(), "block"],
+  ["nav: the scrim is gone on a desktop", at(document.getElementById("navScrim"), "display", 1280).value, "none"],
+  ["nav: the active row is a pill, never a green tint", at(navActive, "background", 1280).value, "var(--nav-active-bg)"],
+  ["nav: the active bar is the accent orange", /--nav-active-bg/.test(cssText) && /\.nav-item\.active::before/.test(cssText), true],
+  ["nav: source glyphs are monochrome at rest", at(document.querySelector('.src-chip.youtube'), "background", 1280).value, "transparent"],
+  ["nav: the X glyph is no longer white on white", at(document.querySelector('.src-chip.x'), "color", 1280).value, "var(--muted)"],
+  ["nav: only the active row's glyph takes the accent", at(navActive.querySelector(".src-chip"), "color", 1280).value, "var(--accent)"],
 ];
 rootEl.classList.remove("side-collapsed");
 console.log("\nresponsive panels");

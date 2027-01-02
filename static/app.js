@@ -827,6 +827,10 @@ els.stageMute.addEventListener("click", () => els.muteBtn.click());
 
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
+  if (document.documentElement.classList.contains("nav-open")) {
+    closeNav(true);
+    return;
+  }
   if (watchActive()) { exitWatch(); setStage(false); return; }
   if (document.body.classList.contains("focus-mode")) setFocus(false);
   else if (document.body.classList.contains("stage-open")) setStage(false);
@@ -1093,14 +1097,92 @@ applyTheme(storedTheme() === "dark" ? "dark" : "light");
 
 // source filter (sidebar)
 document.querySelectorAll(".nav-item[data-source]").forEach((btn) => {
+  btn.setAttribute("aria-pressed", String(btn.classList.contains("active")));
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".nav-item[data-source]").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".nav-item[data-source]").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-pressed", "false");
+    });
     btn.classList.add("active");
+    btn.setAttribute("aria-pressed", "true");
     state.sourceFilter = btn.dataset.source;
     renderRows();
     renderQueue();
+    closeNav();          // a choice on a phone should also dismiss the drawer
   });
 });
+
+// ---------------------------------------------------------------- navigation
+// The rail (641–860px) shows icons only, so every row needs a name that
+// survives the label being hidden. The phone drawer is a layer over the page:
+// it closes on Escape, on the scrim, on the bar button and on choosing a
+// source, and focus goes back to the button that opened it.
+const navToggle = $("#navToggle");
+const navScrim = $("#navScrim");
+const navColumn = $("#sidebar");
+
+function labelFor(el) {
+  return (el.querySelector("span:not(.src-chip):not(.side-link-out)")?.textContent || "").trim();
+}
+
+document.querySelectorAll(".sidebar .nav-item").forEach((el) => {
+  // a one-letter label ("X") is a bad tooltip and a worse accessible name
+  const label = el.dataset.navLabel || labelFor(el);
+  if (!label) return;
+  if (!el.getAttribute("title")) el.setAttribute("title", label);
+  if (!el.getAttribute("aria-label")) el.setAttribute("aria-label", label);
+});
+
+function navOpen() {
+  return document.documentElement.classList.contains("nav-open");
+}
+
+// the page behind the drawer must not be tabbable — a hand-rolled drawer that
+// only looks right leaks focus into the queue behind it
+function setBehind(inert) {
+  ["main.main", ".rightbar"].forEach((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    if (inert) el.setAttribute("inert", "");
+    else el.removeAttribute("inert");
+  });
+}
+
+function closeNav(restoreFocus) {
+  if (!navOpen()) return;
+  document.documentElement.classList.remove("nav-open");
+  if (navScrim) navScrim.hidden = true;
+  setBehind(false);
+  if (navToggle) {
+    navToggle.setAttribute("aria-expanded", "false");
+    navToggle.setAttribute("aria-label", "Open navigation");
+    if (restoreFocus) navToggle.focus({ preventScroll: true });
+  }
+}
+
+function openNav() {
+  if (!navColumn || navOpen()) return;
+  document.documentElement.classList.add("nav-open");
+  if (navScrim) navScrim.hidden = false;
+  setBehind(true);
+  if (navToggle) {
+    navToggle.setAttribute("aria-expanded", "true");
+    navToggle.setAttribute("aria-label", "Close navigation");
+    navToggle.setAttribute("aria-controls", "sidebar");
+  }
+  // focus lands on the first destination, so a keyboard user is inside the drawer
+  const first = navColumn.querySelector(".nav-item");
+  if (first) first.focus({ preventScroll: true });
+}
+
+navToggle?.addEventListener("click", () => (navOpen() ? closeNav(true) : openNav()));
+navScrim?.addEventListener("click", () => closeNav(true));
+// rotating a phone to landscape drops the drawer without leaving the page inert
+if (typeof window.matchMedia === "function") {
+  window.matchMedia("(max-width: 640px)").addEventListener("change", (e) => {
+    if (!e.matches) closeNav(false);
+  });
+}
 
 // hero spotlight — the glass catches the cursor light
 const heroEl = document.querySelector(".hero");
