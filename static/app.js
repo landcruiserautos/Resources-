@@ -30,7 +30,8 @@ const els = {
   playBtn: $("#playBtn"), playIcon: $("#playIcon"), pauseIcon: $("#pauseIcon"),
   prevBtn: $("#prevBtn"), nextBtn: $("#nextBtn"),
   shuffleBtn: $("#shuffleBtn"), repeatBtn: $("#repeatBtn"),
-  progress: $("#progress"), curTime: $("#curTime"), durTime: $("#durTime"),
+  progress: $("#progress"), seek: $("#seek"), seekSpec: $("#seekSpec"),
+  curTime: $("#curTime"), durTime: $("#durTime"),
   volume: $("#volume"), muteBtn: $("#muteBtn"), volIcon: $("#volIcon"),
   nowCoverImg: $("#nowCoverImg"), nowTitle: $("#nowTitle"), nowArtist: $("#nowArtist"),
   likeBtn: $("#likeBtn"), eq: $("#eq"), filterInput: $("#filterInput"),
@@ -387,7 +388,7 @@ els.progress.addEventListener("pointerdown", () => (state.seeking = true));
 els.progress.addEventListener("input", () => {
   state.seeking = true;
   const pct = els.progress.value / 10;
-  els.progress.style.setProperty("--p", `${pct}%`);
+  els.seek.style.setProperty("--p", `${pct}%`);
   const dur = Number(audio.duration) || 0;
   if (dur > 0) els.curTime.textContent = fmt((pct / 100) * dur);
 });
@@ -942,6 +943,52 @@ function ensureAnalyser() {
   return !!analyser;
 }
 
+// ---------------------------------------------------------------- beat
+// One frame of an onset detector, kept pure so it can be exercised without an
+// AudioContext. The low band's *rise* over its own rolling average is what
+// counts, so a sustained bassline never reads as a run of hits; the cooldown
+// keeps one kick from firing several times as it decays. `kick` is the
+// envelope the CSS reads: 1 on a hit, then down about a fifth per frame.
+const BEAT = { avg: 0, last: 0, kick: 0 };
+const BEAT_COOLDOWN = 290;   // ms — under the 3 flashes a second guidance
+
+function onsetStep(state, energy, now) {
+  const avg = state.avg || 0;
+  const rise = energy - avg;
+  const fired = avg > 0.02 && rise > Math.max(0.05, avg * 0.55) && now - (state.last || 0) > BEAT_COOLDOWN;
+  if (fired) state.last = now;
+  // on a hit the baseline jumps to meet the energy: a loud note that just holds
+  // would otherwise out-run the average and fire again when the cooldown ends
+  state.avg = fired ? Math.max(avg, energy * 0.9) : avg * 0.93 + energy * 0.07;
+  state.kick = fired ? 1 : Math.max(0, (state.kick || 0) - 0.2);
+  return fired;
+}
+
+// ?beat=0 turns the whole layer off — the same escape hatch as ?video=0
+function beatDisabled() {
+  try { return new URLSearchParams(location.search).get("beat") === "0"; } catch { return false; }
+}
+
+const beatOff = beatDisabled();
+const SPEC_BARS = 12;
+if (els.seekSpec && !beatOff) {
+  els.seekSpec.innerHTML = "<i></i>".repeat(SPEC_BARS);
+}
+
+function paintSpectrum(freq) {
+  if (!els.seekSpec || !els.seekSpec.firstChild) return;
+  const bars = els.seekSpec.children;
+  const span = freq.length / bars.length;
+  for (let b = 0; b < bars.length; b++) {
+    let sum = 0;
+    const from = Math.floor(b * span);
+    const to = Math.max(from + 1, Math.floor((b + 1) * span));
+    for (let i = from; i < to; i++) sum += freq[i] / 255;
+    const v = sum / (to - from);
+    bars[b].style.height = `${(3 + v * 15).toFixed(1)}px`;
+  }
+}
+
 function paintEq(bass, mid, high) {
   const shape = [bass, (bass + mid) / 2, mid, (mid + high) / 1.7];
   document.querySelectorAll("[data-eq]").forEach((group) => {
@@ -968,7 +1015,14 @@ function startLevels() {
     bass /= 8; mid /= 18; high /= Math.max(1, freqData.length - 26);
     const level = Math.min(1, (bass * 0.55 + mid * 0.3 + high * 0.15) * 1.4);
     document.body.style.setProperty("--bass", bass.toFixed(3));
+    document.body.style.setProperty("--mid", mid.toFixed(3));
+    document.body.style.setProperty("--high", high.toFixed(3));
     document.body.style.setProperty("--lvl", level.toFixed(3));
+    if (!beatOff) {
+      onsetStep(BEAT, bass, performance.now());
+      document.body.style.setProperty("--kick", BEAT.kick.toFixed(3));
+      paintSpectrum(freqData);
+    }
     paintEq(bass, mid, high);
     levelRaf = requestAnimationFrame(tick);
   };
@@ -979,8 +1033,8 @@ function stopLevels() {
   cancelAnimationFrame(levelRaf);
   levelRaf = 0;
   document.body.classList.remove("analyser-on");
-  document.body.style.setProperty("--lvl", "0");
-  document.body.style.setProperty("--bass", "0");
+  ["--lvl", "--bass", "--mid", "--high", "--kick"].forEach((v) => document.body.style.setProperty(v, "0"));
+  BEAT.avg = 0; BEAT.kick = 0; BEAT.last = 0;
   document.querySelectorAll("[data-eq] i").forEach((bar) => bar.style.removeProperty("height"));
 }
 

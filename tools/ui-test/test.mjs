@@ -564,6 +564,45 @@ check("the old green accent is gone from the stylesheet", !/30,\s*215,\s*96/.tes
   && !/#1ed760|#12b981|#0ea5e9/i.test(cssText),
   (cssText.match(/30,\s*215,\s*96|#1ed760|#12b981|#0ea5e9/gi) || []).slice(0, 3).join(" "));
 check("every focus ring is the accent", /:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--accent\)/.test(cssText));
+
+console.log("beat");
+const seekEl = document.getElementById("seek");
+const specEl = document.getElementById("seekSpec");
+check("the seek bar is drawn in layers, not by the input",
+  !!seekEl && !!document.querySelector("#seek .seek-track") && !!document.querySelector("#seek .seek-played")
+  && !!document.querySelector("#seek .seek-window"));
+check("the spectrum has bars to move", specEl && specEl.children.length === 12,
+  specEl ? String(specEl.children.length) : "(none)");
+check("the spectrum is decoration, not content",
+  document.querySelector("#seek .seek-window").getAttribute("aria-hidden") === "true");
+check("the input is still the control, and still named",
+  document.getElementById("progress").getAttribute("aria-label") === "Seek");
+
+// the fill follows --p on the wrapper, so the layers can read it
+elsProgressSet();
+function elsProgressSet() {
+  const input = document.getElementById("progress");
+  input.value = 420;
+  input.dispatchEvent(new dom.window.Event("input"));
+}
+check("the fill and the drag share one --p", seekEl.style.getPropertyValue("--p") === "42%",
+  seekEl.style.getPropertyValue("--p"));
+check("the input itself no longer paints a track",
+  /\.seek \.slider::-webkit-slider-runnable-track\s*\{\s*background:\s*transparent/.test(cssText));
+
+// the onset detector: a hit is a rise above the rolling average, once, with a cooldown
+const st = { avg: 0, last: 0, kick: 0 };
+let firedSteady = 0;
+for (let i = 0; i < 40; i++) if (dom.window.onsetStep(st, 0.2, i * 16)) firedSteady++;
+check("a steady level never counts as a beat", firedSteady === 0, `${firedSteady} fires`);
+check("a jump above the average does", dom.window.onsetStep(st, 0.6, 700) === true);
+check("the envelope starts at full", st.kick === 1, String(st.kick));
+check("the same kick cannot fire twice inside the cooldown", dom.window.onsetStep(st, 0.6, 760) === false);
+check("the envelope decays while nothing fires", st.kick > 0 && st.kick < 1, String(st.kick));
+let firedSustain = 0;
+for (let i = 0; i < 40; i++) if (dom.window.onsetStep(st, 0.6, 900 + i * 16)) firedSustain++;
+check("a sustained bassline is not a run of hits", firedSustain === 0, `${firedSustain} fires`);
+check("a new hit after the cooldown fires again", dom.window.onsetStep(st, 1.0, 1800) === true);
 check("clearing the filter restores the rail", qItems().length === fullQueue, `${qItems().length} vs ${fullQueue}`);
 document.getElementById("filterInput").value = "zzzz-no-match";
 document.getElementById("filterInput").dispatchEvent(new dom.window.Event("input", { bubbles: true }));

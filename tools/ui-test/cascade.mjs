@@ -118,6 +118,7 @@ const rootEl = document.documentElement;
 rootEl.classList.add("side-collapsed");
 const bodyEl = document.querySelector(".body");
 const navLabel = document.querySelector('.nav-item[data-source="all"] span:not(.src-chip)');
+const seekWrap = document.getElementById("seek");
 const navColumnEl = document.getElementById("sidebar");
 const navActive = document.querySelector('.nav-item[aria-pressed="true"]'); // the filter tests above moved .active
 const cssText = [...document.styleSheets].map((s) => {
@@ -191,6 +192,26 @@ const cases = [
   ["nav: source glyphs are monochrome at rest", at(document.querySelector('.src-chip.youtube'), "background", 1280).value, "transparent"],
   ["nav: the X glyph is no longer white on white", at(document.querySelector('.src-chip.x'), "color", 1280).value, "var(--muted)"],
   ["nav: only the active row's glyph takes the accent", at(navActive.querySelector(".src-chip"), "color", 1280).value, "var(--accent)"],
+  // ---- beat-driven seek bar
+  ["beat: the track is a drawn layer, not the input's own track", at(document.querySelector(".seek-track"), "background", 1280).value, "var(--track)"],
+  ["beat: the fill follows the same --p", at(document.querySelector(".seek-played"), "width", 1280).value, "var(--p)"],
+  ["beat: the fill grows with the kick envelope, with a 0 fallback",
+    /height:\s*calc\(5px \+ var\(--kick, 0\) \* 2\.6px\)/.test(cssText), true],
+  ["beat: the spectrum cannot spill past the start of the track",
+    at(document.querySelector(".seek-window"), "overflow", 1280).value, "hidden"],
+  ["beat: the spectrum is invisible until the analyser runs",
+    at(document.querySelector(".seek-spec"), "opacity", 1280).value, "0"],
+  ["beat: ...and visible while it runs", (() => {
+    document.body.classList.add("analyser-on");
+    const v = at(document.querySelector(".seek-spec"), "opacity", 1280).value;
+    document.body.classList.remove("analyser-on");
+    return v;
+  })(), "1"],
+  ["beat: the seek row keeps one height whatever the kick does",
+    at(seekWrap, "height", 1280).value, "22px"],
+  ["beat: the stage's played bars lean with the kick",
+    /wave-fill i\s*\{\s*transform:\s*scaleY\(calc\(0\.92 \+ var\(--kick, 0\) \* 0\.22\)\)/.test(cssText.replace(/\s+/g, " ")), true],
+  ["beat: a paused page stills everything (reduced motion block)", /prefers-reduced-motion[^}]*\{[^@]*\.seek-played\s*\{\s*height:\s*5px/.test(cssText), true],
 ];
 rootEl.classList.remove("side-collapsed");
 console.log("\nresponsive panels");
