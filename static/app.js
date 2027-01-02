@@ -40,6 +40,7 @@ const els = {
   cardArtist: $("#cardArtist"), cardBar: $("#cardBar"),
   stage: $("#stage"), stageArt: $("#stageArt"), stageTitle: $("#stageTitle"),
   stageMeta: $("#stageMeta"), stageSrcPill: $("#stageSrcPill"), stageSrcText: $("#stageSrcText"),
+  stageWatch: $("#stageWatch"),
   stageClose: $("#stageClose"), stageProgress: $("#stageProgress"),
   stageCur: $("#stageCur"), stageRem: $("#stageRem"),
   stagePlay: $("#stagePlay"), stagePlayIcon: $("#stagePlayIcon"), stagePauseIcon: $("#stagePauseIcon"),
@@ -694,6 +695,19 @@ function syncStage() {
 
   if (t.cover) els.stageAmbient.style.backgroundImage = `url("${t.cover}")`;
   else els.stageAmbient.style.removeProperty("background-image");
+
+  // the hero collapses when the stage opens, so the paste-time Watch button is
+  // unreachable from here — the stage carries its own way in
+  if (els.stageWatch) {
+    const embeddable = t.page_url ? watchTarget(t.page_url) : null;
+    els.stageWatch.hidden = !embeddable;
+    els.stageWatch.dataset.url = embeddable ? t.page_url : "";
+    if (embeddable) {
+      const watchLabel = `Watch in the ${embeddable.label} player`;
+      els.stageWatch.setAttribute("aria-label", watchLabel);
+      els.stageWatch.title = watchLabel;
+    }
+  }
 
   if (t.page_url) {
     els.stageSrcPill.hidden = false;
@@ -1714,6 +1728,10 @@ function exitWatch() {
 }
 
 document.addEventListener("click", (e) => {
-  if (e.target.closest("#watchBtn")) enterWatch(els.input.value);
+  if (e.target.closest("#stageWatch")) {
+    const el = e.target.closest("#stageWatch");
+    enterWatch(el.dataset.url || els.input.value);
+  }
+  else if (e.target.closest("#watchBtn")) enterWatch(els.input.value);
   else if (e.target.closest("#watchExit")) { exitWatch(); setStage(false); }
 });

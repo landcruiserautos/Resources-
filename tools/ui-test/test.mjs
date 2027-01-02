@@ -125,6 +125,7 @@ dom.window.fetch = async (url) => {
     return { ok: false, status: 404, json: async () => ({ ok: false }), arrayBuffer: async () => new ArrayBuffer(0) };
   }
   const t = SEED[Math.min(seedCursor++, SEED.length - 1)];
+  const pasted = new URL("https://stub.invalid" + target).searchParams.get("url") || target;
   return {
     ok: true,
     status: 200,
@@ -135,7 +136,7 @@ dom.window.fetch = async (url) => {
       duration: 24,
       thumbnail: "/static/img/background.jpg",
       source: t.source,
-      page_url: target,
+      page_url: pasted,
       audio_url: `/audio/${t.slug}.mp3`,
     }),
   };
@@ -210,8 +211,11 @@ check("ambient backdrop uses the track cover", (document.getElementById("stageAm
 
 console.log("card tools are one icon row");
 const toolControls = [...document.querySelectorAll(".stage-tools > button, .stage-tools > a")];
-check("four controls sit in the header row", toolControls.length === 4, `${toolControls.length}`);
-check("all four are icon buttons", toolControls.every((el) => el.classList.contains("icon-btn")),
+check("the header row carries its controls as icon buttons",
+  toolControls.length >= 4 && toolControls.every((el) => el.classList.contains("icon-btn")),
+  toolControls.map((el) => el.id).join(","));
+check("the Watch entry point is the one conditional control",
+  toolControls.filter((el) => el.id === "stageWatch").length === 1,
   toolControls.map((el) => el.id).join(","));
 check("none of them print visible text",
   toolControls.every((el) => [...el.querySelectorAll("span")].every((sp) => sp.classList.contains("sr-only"))),
@@ -566,6 +570,39 @@ check("leaving hides the card again", (() => {
   return document.getElementById("watchCard").hidden === true
     && !document.body.classList.contains("watch-mode");
 })());
+
+// ---- Watch mode must survive the hero collapsing ---------------------------
+// On a phone the hero (and the paste-time Watch button inside it) is gone once
+// a track plays. The stage has to carry its own way into the platform player.
+console.log("watch mode from the stage");
+const stageWatch = document.getElementById("stageWatch");
+check("the stage carries its own Watch control", !!stageWatch);
+check("it stays hidden when the track has no platform player",
+  stageWatch.hasAttribute("hidden"), stageWatch.getAttribute("data-url") || "(none)");
+
+// a track that really did come from a platform link, so this exercises the same
+// path a phone takes: submit → stage opens → Watch is there and names TikTok
+urlInput.value = "https://www.tiktok.com/@sonoraplays/video/7717657060804021526";
+urlForm.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+await new Promise((r) => setTimeout(r, 30));
+check("an embeddable track reveals the stage Watch control",
+  !stageWatch.hasAttribute("hidden"), stageWatch.getAttribute("data-url") || "(none)");
+check("the control names the platform it will open",
+  /TikTok/.test(stageWatch.getAttribute("aria-label") || ""), stageWatch.getAttribute("aria-label"));
+
+stageWatch.click();
+check("the stage Watch button opens the platform player", document.body.classList.contains("watch-mode"));
+check("the embed is the TikTok one",
+  String(embedStub.src || "").includes("tiktok.com/embed/v2/"), String(embedStub.src));
+document.getElementById("watchExit").click();
+check("leaving watch mode from the stage restores the player",
+  !document.body.classList.contains("watch-mode"));
+
+// the paste-time button was the only route on a phone, so it also needs a real
+// touch target — asserted from the stylesheet, since jsdom has no pointer media
+const css = (await import("node:fs")).readFileSync(new URL("../../static/styles.css", import.meta.url), "utf8");
+check("the watch affordances get a 44px touch target on a coarse pointer",
+  /@media \(pointer: coarse\)[\s\S]{0,400}?min-height: 44px/.test(css));
 
 // ---- the health endpoint must expose what breaks first ---------------------
 const healthJson = await (await fetch(`${BASE}/api/health`)).json();

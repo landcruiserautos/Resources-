@@ -29,7 +29,7 @@
   <meta name="theme-color" content="#e4e7ec" />
   <link rel="preload" href="/static/fonts/Geist-Regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/static/fonts/Geist-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/static/styles.css?v=28" />
+  <link rel="stylesheet" href="/static/styles.css?v=29" />
   <script>
     /* paint the saved theme before first paint so there is no flash */
     try { localStorage.getItem("sonora-theme") === "dark" && (document.documentElement.dataset.theme = "dark"); } catch (e) {}
@@ -208,6 +208,10 @@
                 </div>
                 <div class="stage-tools">
                   <div class="eq stage-eq" id="stageEq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                  <button class="icon-btn stage-watch" id="stageWatch" type="button" hidden
+                          aria-label="Watch in the platform player" title="Watch in the platform player">
+                    <svg class="ic"><use href="#i-play"/></svg>
+                  </button>
                   <a class="icon-btn stage-src" id="stageSrcPill" href="#" target="_blank" rel="noopener noreferrer"
                      aria-label="Open the original link" title="Open the original link" hidden>
                     <svg class="ic"><use href="#i-external"/></svg>
@@ -437,7 +441,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="/static/app.js?v=26"></script>
+  <script src="/static/app.js?v=27"></script>
 
   <script type="application/ld+json">
 {
