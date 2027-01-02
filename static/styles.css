@@ -2752,3 +2752,26 @@ body.playing .play-btn { animation: none; }        /* the breathing ring fought 
   .player .now-meta small { font-size: 11.5px; }
   .player .ctrl-btns .icon-btn { width: 40px; height: 40px; }
 }
+
+/* ---------- Watch mode has to be reachable on a phone ----------
+   The paste-time button lives in the hero, and the hero collapses the moment a
+   track starts. The stage therefore carries its own Watch control, and on a
+   coarse pointer both buttons get the 44px tap target they were missing. */
+.stage-watch { order: -1; }
+.stage-head .stage-watch .ic { width: 15px; height: 15px; }
+
+@media (max-width: 640px) {
+  /* the source pill is hidden here, so Watch must not inherit that fate */
+  .stage-watch { display: grid !important; }
+  .stage-watch[hidden] { display: none !important; }
+}
+
+@media (pointer: coarse) {
+  .watch-hint {
+    min-height: 44px;
+    padding: 10px 16px 10px 13px;
+    font-size: 13px;
+  }
+  .watch-hint .ic { width: 14px; height: 14px; }
+  .stage-watch { min-width: 44px; min-height: 44px; }
+}
