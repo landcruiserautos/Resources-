@@ -29,7 +29,7 @@
   <meta name="theme-color" content="#e4e7ec" />
   <link rel="preload" href="/static/fonts/Geist-Regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/static/fonts/Geist-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/static/styles.css?v=31" />
+  <link rel="stylesheet" href="/static/styles.css?v=32" />
   <script>
     /* paint the saved theme before first paint so there is no flash */
     try { localStorage.getItem("sonora-theme") === "dark" && (document.documentElement.dataset.theme = "dark"); } catch (e) {}
@@ -383,7 +383,15 @@
         </div>
         <div class="progress-row">
           <span class="time" id="curTime">0:00</span>
-          <input class="slider progress" id="progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
+          <div class="seek" id="seek">
+            <span class="seek-track" aria-hidden="true"></span>
+            <span class="seek-played" aria-hidden="true"></span>
+            <span class="seek-window" aria-hidden="true">
+              <span class="seek-spec" id="seekSpec"></span>
+            </span>
+            <span class="seek-head" aria-hidden="true"></span>
+            <input class="slider progress" id="progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
+          </div>
           <span class="time" id="durTime">0:00</span>
         </div>
       </div>
@@ -460,7 +468,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="/static/app.js?v=29"></script>
+  <script src="/static/app.js?v=30"></script>
 
   <script type="application/ld+json">
 {
